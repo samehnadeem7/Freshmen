@@ -22,16 +22,16 @@ The dashboard lists published restaurant reviews with a restaurant filter and se
 
 `database/site-admin.sql` replaces the old gallery-only RLS policies. Only `app_metadata.site_admin = true` accounts without a pending temporary-password change can write gallery data. The frontend contains only the publishable API key. Keep the service-role key in Supabase's Edge Function environment.
 
-## Photos shared by visitors
+## Community sharing (photos and advice)
 
-Anyone can tap **Share your photos** in the Gallery, choose an event (or name a new one), and send up to five photos with an optional caption and name. The browser shrinks each photo to a JPEG under 760 KB and strips camera and location details.
+Anyone can share; nothing appears until an admin approves it.
 
-- Photos go through the `gallery-submit` Edge Function into the **private** `gallery-submissions` bucket. Nothing is public until an admin approves it.
-- Limits: 6 submissions per visitor and 40 per network each hour, and at most 10 sets waiting per visitor. A hidden honeypot field stops simple bots.
-- The admin panel's **Photo submissions** list shows each set with previews. Untick photos you don't want, pick the gallery section (or create one), then **Approve**: the server copies the chosen photos into `campus-gallery`, adds them to the section with a "Shared by …" credit, and deletes the pending copies. **Reject** deletes the photos.
+**Gallery posts.** In the Gallery, **Post photos** asks for an event name (existing names are suggested), the month, an optional line about the event, and up to 8 photos, each with its own optional description. The browser shrinks each photo to a JPEG under 620 KB and strips camera and location details. Posts go through the `community-submit` Edge Function into the private `gallery-submissions` bucket.
 
-Setup: run `database/photo-submissions-and-advice.sql`, deploy `supabase/functions/gallery-submit` (keep JWT verification on), and redeploy `supabase/functions/site-admin`.
+In the admin panel, **Gallery posts to review** shows each post with previews and editable descriptions. Untick photos you don't want, choose the event (a post whose name matches an existing event is put there automatically; otherwise a new event is created), then **Approve**. The server copies the chosen photos into `campus-gallery` with their descriptions and a "Shared by …" credit, then deletes the pending copies. **Reject** deletes them. The public gallery groups photos by event only; there are no fixed sections or filter groups.
 
-## Personal Advice
+**Personal Advice.** **Share** lets anyone post a lecture or video, an article or blog, a book, a quote or their own advice, with an optional https link. Entries are saved as `pending` in `personal_advice`. In the admin panel's Personal Advice section, **Publish** or **Reject** each one. Admins can also publish directly. Visitors only ever read published entries, and never see who sent them.
 
-Entries now live in the `personal_advice` table. Everyone can read them; only site admins can add or delete them from the admin panel. Earlier entries saved only in one admin's browser were never visible to anyone else and need to be added again.
+**Limits.** 8 posts per visitor and 50 per network each hour, at most 10 waiting per visitor, and a hidden honeypot field for bots.
+
+**Setup.** Run `database/community-sharing.sql` (additive, safe to rerun), deploy `supabase/functions/community-submit` with JWT verification on, and redeploy `supabase/functions/site-admin`.

@@ -99,9 +99,9 @@ Deno.serve(async (request) => {
     return reply(200, { requests: await result.json() })
   }
 
-  // ── Community photo submissions ──
+  // ── Community gallery posts ──
   // Pending photos live in the private 'gallery-submissions' bucket. Approving copies the
-  // chosen photos into the public 'campus-gallery' bucket and adds them to an occasion.
+  // chosen photos into the public 'campus-gallery' bucket under an event (occasion).
   const PENDING_BUCKET = 'gallery-submissions'
   const GALLERY_BUCKET = 'campus-gallery'
   const store = (path: string) => path.split('/').map(encodeURIComponent).join('/')
@@ -114,8 +114,8 @@ Deno.serve(async (request) => {
   if (input.action === 'list_photo_submissions') {
     let rows
     try {
-      rows = await dbGet('/rest/v1/gallery_submissions?status=eq.pending&select=id,occasion_id,suggested_event,submitter_name,caption,photo_paths,created_at&order=created_at.asc&limit=50')
-    } catch { return reply(502, { error: 'Could not load photo submissions.' }) }
+      rows = await dbGet('/rest/v1/gallery_submissions?status=eq.pending&select=id,event_title,event_date,event_description,submitter_name,photo_paths,descriptions,created_at&order=created_at.asc&limit=50')
+    } catch { return reply(502, { error: 'Could not load gallery posts.' }) }
     const paths = rows.flatMap((row: { photo_paths: string[] }) => row.photo_paths)
     const signed = new Map<string, string>()
     if (paths.length) {
@@ -129,19 +129,20 @@ Deno.serve(async (request) => {
       }
     }
     return reply(200, {
-      submissions: rows.map((row: { photo_paths: string[] }) => ({
-        ...row, photos: row.photo_paths.map(path => ({ path, url: signed.get(path) || null })),
+      submissions: rows.map((row: { photo_paths: string[], descriptions: string[] }) => ({
+        ...row,
+        photos: row.photo_paths.map((path, i) => ({ path, url: signed.get(path) || null, description: row.descriptions[i] || '' })),
       })),
     })
   }
 
   if (input.action === 'approve_photo_submission' || input.action === 'reject_photo_submission') {
     const submissionId = String(input.submission_id || '')
-    if (!UUID.test(submissionId)) return reply(400, { error: 'Invalid submission.' })
+    if (!UUID.test(submissionId)) return reply(400, { error: 'Invalid post.' })
     let rows
-    try { rows = await dbGet(`/rest/v1/gallery_submissions?id=eq.${submissionId}&status=eq.pending&select=id,photo_paths,submitter_name,caption`) }
-    catch { return reply(502, { error: 'Could not find the submission.' }) }
-    if (!rows.length) return reply(404, { error: 'This submission was already reviewed.' })
+    try { rows = await dbGet(`/rest/v1/gallery_submissions?id=eq.${submissionId}&status=eq.pending&select=id,photo_paths,descriptions,submitter_name,event_description`) }
+    catch { return reply(502, { error: 'Could not find the post.' }) }
+    if (!rows.length) return reply(404, { error: 'This post was already reviewed.' })
     const submission = rows[0]
     const reviewer = String(user.email || 'admin')
     const removePending = async () => {
@@ -151,31 +152,35 @@ Deno.serve(async (request) => {
       }).catch(() => null)
       if (!cleanup?.ok) console.error('Pending photo cleanup failed:', submissionId)
     }
-
-    if (input.action === 'reject_photo_submission') {
+    const markReviewed = async (status: string, occasionId: string | null) => {
       const marked = await fetch(`${url}/rest/v1/gallery_submissions?id=eq.${submissionId}&status=eq.pending`, {
         method: 'PATCH', headers: { ...headers, Prefer: 'return=representation' },
-        body: JSON.stringify({ status: 'rejected', photo_paths: [], reviewed_by: reviewer, reviewed_at: new Date().toISOString() }),
+        body: JSON.stringify({ status, occasion_id: occasionId, photo_paths: [], reviewed_by: reviewer, reviewed_at: new Date().toISOString() }),
       }).catch(() => null)
-      if (!marked?.ok) return reply(502, { error: 'Could not reject the submission.' })
-      if (!(await marked.json()).length) return reply(404, { error: 'This submission was already reviewed.' })
+      return Boolean(marked?.ok && (await marked.json()).length)
+    }
+
+    if (input.action === 'reject_photo_submission') {
+      if (!await markReviewed('rejected', null)) return reply(404, { error: 'This post was already reviewed.' })
       await removePending()
       return reply(200, { ok: true })
     }
 
     const occasionId = String(input.occasion_id || '')
-    if (!UUID.test(occasionId)) return reply(400, { error: 'Choose the gallery section for these photos.' })
-    const keep = Array.isArray(input.keep) ? input.keep.map(String) : submission.photo_paths
-    const chosen = submission.photo_paths.filter((path: string) => keep.includes(path))
-    if (!chosen.length) return reply(400, { error: 'Select at least one photo to approve, or reject the set.' })
-    const label = String(input.label ?? submission.caption ?? '').trim().slice(0, 100)
-    const credit = submission.submitter_name ? `Shared by ${submission.submitter_name}` : 'Shared by a visitor'
+    if (!UUID.test(occasionId)) return reply(400, { error: 'Choose the gallery event for these photos.' })
+    const keep: string[] = Array.isArray(input.keep) ? input.keep.map(String) : submission.photo_paths
+    const edits = (input.descriptions && typeof input.descriptions === 'object') ? input.descriptions as Record<string, unknown> : {}
+    const chosen = submission.photo_paths
+      .map((path: string, i: number) => ({ path, description: String(edits[path] ?? submission.descriptions[i] ?? '').trim().slice(0, 300) }))
+      .filter((photo: { path: string }) => keep.includes(photo.path))
+    if (!chosen.length) return reply(400, { error: 'Select at least one photo to approve, or reject the post.' })
+    const credit = submission.submitter_name ? `Shared by ${submission.submitter_name}` : ''
     let occasion, existing
     try {
-      occasion = await dbGet(`/rest/v1/gallery_occasions?id=eq.${occasionId}&select=id,title`)
+      occasion = await dbGet(`/rest/v1/gallery_occasions?id=eq.${occasionId}&select=id,title,description`)
       existing = await dbGet(`/rest/v1/gallery_photos?occasion_id=eq.${occasionId}&select=sort_order&order=sort_order.desc&limit=1`)
     } catch { return reply(502, { error: 'Could not reach the gallery.' }) }
-    if (!occasion.length) return reply(404, { error: 'That gallery section no longer exists.' })
+    if (!occasion.length) return reply(404, { error: 'That gallery event no longer exists.' })
     let order = (existing[0]?.sort_order ?? -1) + 1
 
     const copied: string[] = []
@@ -185,8 +190,8 @@ Deno.serve(async (request) => {
         method: 'DELETE', headers, body: JSON.stringify({ prefixes: copied }),
       }).catch(() => null)
     }
-    for (const path of chosen) {
-      const download = await fetch(`${url}/storage/v1/object/${PENDING_BUCKET}/${store(path)}`, {
+    for (const photo of chosen) {
+      const download = await fetch(`${url}/storage/v1/object/${PENDING_BUCKET}/${store(photo.path)}`, {
         headers: { apikey: key, Authorization: `Bearer ${key}` },
       }).catch(() => null)
       if (!download?.ok) { await rollback(); return reply(502, { error: 'Could not read a submitted photo.' }) }
@@ -200,7 +205,7 @@ Deno.serve(async (request) => {
       copied.push(target)
       photoRows.push({
         occasion_id: occasionId, storage_path: target, sort_order: order++,
-        alt_text: label || occasion[0].title, label, caption: credit,
+        alt_text: photo.description || occasion[0].title, label: '', caption: photo.description, credit,
       })
     }
     const inserted = await fetch(`${url}/rest/v1/gallery_photos`, {
@@ -208,16 +213,17 @@ Deno.serve(async (request) => {
     }).catch(() => null)
     if (!inserted?.ok) { await rollback(); return reply(502, { error: 'Could not add the photos to the gallery.' }) }
     const insertedRows = await inserted.json()
-    // Only one reviewer can approve a set; a second, simultaneous approval is undone.
-    const marked = await fetch(`${url}/rest/v1/gallery_submissions?id=eq.${submissionId}&status=eq.pending`, {
-      method: 'PATCH', headers: { ...headers, Prefer: 'return=representation' },
-      body: JSON.stringify({ status: 'approved', occasion_id: occasionId, photo_paths: [], reviewed_by: reviewer, reviewed_at: new Date().toISOString() }),
-    }).catch(() => null)
-    if (!marked?.ok || !(await marked.json()).length) {
+    // Only one reviewer can approve a post; a second, simultaneous approval is undone.
+    if (!await markReviewed('approved', occasionId)) {
       const ids = insertedRows.map((row: { id: string }) => row.id).join(',')
       await fetch(`${url}/rest/v1/gallery_photos?id=in.(${ids})`, { method: 'DELETE', headers }).catch(() => null)
       await rollback()
-      return reply(409, { error: 'This submission was already reviewed.' })
+      return reply(409, { error: 'This post was already reviewed.' })
+    }
+    if (!occasion[0].description && submission.event_description) {
+      await fetch(`${url}/rest/v1/gallery_occasions?id=eq.${occasionId}`, {
+        method: 'PATCH', headers, body: JSON.stringify({ description: submission.event_description }),
+      }).catch(() => null)
     }
     await removePending()
     return reply(200, { ok: true, added: insertedRows.length })

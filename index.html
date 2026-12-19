@@ -16,7 +16,7 @@
     <script src="gallery-data.js?v=2" defer></script>
     <script src="gallery.js?v=7" defer></script>
     <script src="gallery-admin.js?v=9" defer></script>
-    <script src="gallery-submit.js?v=1" defer></script>
+    <script src="community-submit.js?v=1" defer></script>
 
     <style>
         /* ── Reset & Base ── */
@@ -893,6 +893,24 @@
             to   { opacity: 1; transform: translateY(0); }
         }
 
+        /* ── Islam: learning cards ── */
+        .learn-list { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
+        .learn-card {
+            display: flex; align-items: center; gap: 14px;
+            padding: 16px; min-height: 72px;
+            background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm);
+            text-decoration: none; color: var(--text); -webkit-tap-highlight-color: transparent;
+        }
+        .learn-card:active, .learn-card:hover { border-color: var(--accent-2); background: var(--accent-bg); }
+        .learn-ico { width: 44px; height: 44px; flex: 0 0 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--accent-bg); color: var(--accent); }
+        .learn-card.water .learn-ico { background: #e4ecee; color: #4f6f78; }
+        .learn-ico svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+        .learn-text { flex: 1; min-width: 0; }
+        .learn-text strong { display: block; font-family: var(--font-head); font-size: 1.08rem; }
+        .learn-text span { display: block; font-size: .88rem; color: var(--text-2); line-height: 1.45; margin-top: 2px; }
+        .learn-go { color: var(--accent); font-size: 1.3rem; }
+        .learn-note { margin-top: 14px; font-size: .9rem !important; }
+
         /* ── Soft details ── */
         .restaurant-list { gap: 0; }
         .restaurant-row + .restaurant-row { border-top: 1px dashed var(--border); }
@@ -932,20 +950,11 @@
             <div class="header-eyebrow">VNIT Nagpur</div>
             <h1>Freshmen Guide</h1>
             <p class="subtitle">Everything you need to settle into campus life and the city, in one place.</p>
-            <div class="start-links">
-                <a class="start-link" href="salah.html">
-                    <span class="start-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg></span>
-                    <span>Learn Salah<small>Step by step, with a quiz</small></span>
-                </a>
-                <a class="start-link water" href="wudhu-ghusl.html">
-                    <span class="start-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11Z"/></svg></span>
-                    <span>Wudhu &amp; Ghusl<small>A plain-language guide</small></span>
-                </a>
-            </div>
         </header>
 
         <nav class="section-nav" aria-label="Jump to a section">
             <ul>
+                <li><a href="#islam" data-section="islam">Islam</a></li>
                 <li><a href="#prayers" data-section="prayers">Prayer</a></li>
                 <li><a href="#getting-around" data-section="getting-around">Travel</a></li>
                 <li><a href="#food-scene" data-section="food-scene">Food</a></li>
@@ -957,6 +966,37 @@
 
         <div id="guide-accordion">
 
+            <!-- ── Islam: learn the prayer and purification ── -->
+            <div class="accordion-item">
+                <button class="accordion-button" data-target="islam" aria-controls="islam" aria-expanded="false">
+                    <div class="btn-left">
+                        <div class="btn-icon">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg>
+                        </div>
+                        <span class="btn-label"><span>Islam</span><span class="btn-sub">Learn Salah, Wudhu and Ghusl</span></span>
+                    </div>
+                    <div class="chevron"><svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></div>
+                </button>
+                <div id="islam" class="accordion-content">
+                    <div class="accordion-body">
+                        <p>Step-by-step guides you can learn from at your own pace, with practice cards and short quizzes.</p>
+                        <div class="learn-list">
+                            <a class="learn-card" href="salah.html">
+                                <span class="learn-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg></span>
+                                <span class="learn-text"><strong>Learn Salah</strong><span>The prayer in order: conditions, pillars, obligations and recitations, then test yourself.</span></span>
+                                <span class="learn-go" aria-hidden="true">&rarr;</span>
+                            </a>
+                            <a class="learn-card water" href="wudhu-ghusl.html">
+                                <span class="learn-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11Z"/></svg></span>
+                                <span class="learn-text"><strong>Wudhu &amp; Ghusl</strong><span>Purification in plain language: what is required, what is recommended and what breaks it.</span></span>
+                                <span class="learn-go" aria-hidden="true">&rarr;</span>
+                            </a>
+                        </div>
+                        <p class="learn-note">For where to pray on campus and in the city, see <a class="map-link" href="#prayers" data-open-section="prayers">Friday Prayers</a>.</p>
+                    </div>
+                </div>
+            </div>
+
             <!-- ── Friday Prayers ── -->
             <div class="accordion-item">
                 <button class="accordion-button" data-target="prayers" aria-controls="prayers" aria-expanded="false">
@@ -964,7 +1004,7 @@
                         <div class="btn-icon">
                             <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
                         </div>
-                        <span class="btn-label"><span>Friday Prayers &amp; Salah</span><span class="btn-sub">Where to pray, sisters' arrangements</span></span>
+                        <span class="btn-label"><span>Friday Prayers</span><span class="btn-sub">Where to pray, sisters' arrangements</span></span>
                     </div>
                     <div class="chevron">
                         <svg viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
@@ -1004,23 +1044,6 @@
                             <div class="alert caution" style="margin-top:10px;">
                                 Both masjids are in Jafar Nagar. Call ahead to confirm sisters' arrangements and prayer timings.
                             </div>
-                        </div>
-                        <!-- Salah by Heart Interactive App -->
-                        <div class="card" style="margin-top:16px; background:var(--accent-bg); border:1px solid rgba(77,106,72,.2);">
-                            <div class="card-label accent">Interactive Guide</div>
-                            <h4 style="font-size:.95rem; font-weight:600; color:var(--text); margin:4px 0 6px;">Salah by Heart</h4>
-                            <p style="font-size:.85rem; color:var(--text-2); margin-bottom:12px;">Step-by-step interactive tool to learn, memorise, and quiz the conditions, arkān, wājibāt, and recitations of prayer.</p>
-                            <a href="salah.html" class="contact-link" style="display:inline-flex; align-items:center; gap:6px; font-weight:600; text-decoration:none; color:var(--accent);">
-                                <span>Open Salah by Heart &rarr;</span>
-                            </a>
-                        </div>
-                        <div class="card" style="margin-top:8px; background:var(--accent-bg); border:1px solid rgba(77,106,72,.2);">
-                            <div class="card-label accent">Interactive Guide</div>
-                            <h4 style="font-size:.95rem; font-weight:600; color:var(--text); margin:4px 0 6px;">Wudhu &amp; Ghusl</h4>
-                            <p style="font-size:.85rem; color:var(--text-2); margin-bottom:12px;">A plain-language guide to purification, with step-by-step learning, recall cards, and a short quiz.</p>
-                            <a href="wudhu-ghusl.html" class="contact-link" style="display:inline-flex; align-items:center; gap:6px; font-weight:600; text-decoration:none; color:var(--accent);">
-                                <span>Open Wudhu &amp; Ghusl &rarr;</span>
-                            </a>
                         </div>
                     </div>
                 </div>
@@ -1244,7 +1267,7 @@
                         <div class="btn-icon">
                             <svg viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
                         </div>
-                        <span class="btn-label"><span>Personal Advice</span><span class="btn-sub">Quotes, lectures and book notes</span></span>
+                        <span class="btn-label"><span>Personal Advice</span><span class="btn-sub">Lectures, blogs, books and wisdom</span></span>
                     </div>
                     <div class="chevron">
                         <svg viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
@@ -1252,7 +1275,7 @@
                 </button>
                 <div id="personal-advice" class="accordion-content">
                     <div class="accordion-body">
-                        <p>A personal collection of golden quotes, must-watch lectures, book notes, and foundational advice for freshmen.</p>
+                        <p>Lectures, articles, books and advice that helped seniors and friends. Anyone can share; an admin checks each post first.</p>
                         <div class="advice-list" id="adviceList">
                             <!-- Injected dynamically via JS / admin -->
                         </div>
@@ -1356,8 +1379,8 @@
                         <button class="gallery-admin-primary" type="submit">Add admin</button>
                     </form>
                     <details class="gallery-admin-section" id="admin-photo-submissions" open>
-                        <summary>Photo submissions <span class="gallery-admin-section-count" id="admin-sub-count"></span></summary>
-                        <p class="gallery-admin-hint">Photos shared by visitors wait here. Untick any you don't want, choose the gallery section, then approve. Rejected photos are deleted.</p>
+                        <summary>Gallery posts to review <span class="gallery-admin-section-count" id="admin-sub-count"></span></summary>
+                        <p class="gallery-admin-hint">Posts from visitors wait here. Untick any photo you don't want, fix descriptions if needed, then approve. Rejected photos are deleted.</p>
                         <div id="admin-sub-list" class="admin-sub-list"></div>
                     </details>
                     <details class="gallery-admin-section" id="admin-occasions" open>
@@ -1378,26 +1401,31 @@
                         <div id="gallery-admin-occasion-list" class="gallery-admin-occasion-list"></div>
                     </details>
                     <details class="gallery-admin-section" id="admin-personal-advice-mgmt" open>
-                        <summary>Personal Advice Guide <span class="gallery-admin-section-count" id="admin-advice-count"></span></summary>
+                        <summary>Personal Advice <span class="gallery-admin-section-count" id="admin-advice-count"></span></summary>
                         <form class="gallery-admin-form" id="admin-add-advice-form">
                             <h3>Add Personal Advice / Resource</h3>
                             <label>Title <input name="title" id="advice-form-title" type="text" maxlength="120" required placeholder="e.g. Focus &amp; Finding Your Niche"></label>
                             <div class="gallery-admin-fields">
                                 <label>Category
                                     <select name="category" id="advice-form-cat" required>
-                                        <option value="Blog Post">Blog Post</option>
-                                        <option value="Lecture">Lecture / Video</option>
-                                        <option value="Golden Quote">Golden Quote</option>
-                                        <option value="Life Lesson">Life Lesson</option>
-                                        <option value="Career &amp; Skills">Career &amp; Skills</option>
+                                        <option value="Advice">Advice</option>
+                                        <option value="Lecture">Lecture / video</option>
+                                        <option value="Article">Article / blog</option>
+                                        <option value="Book">Book</option>
+                                        <option value="Quote">Quote</option>
+                                        <option value="Other">Other</option>
                                     </select>
                                 </label>
                                 <label>Link / URL (optional) <input name="url" id="advice-form-url" type="url" placeholder="https://yourblog.com or YouTube"></label>
                             </div>
-                            <label>Quote / Key Takeaway <textarea name="quote" id="advice-form-quote" rows="2" placeholder="The core sentence or quote juniors should remember..." required style="width:100%; padding:8px; font-family:inherit; font-size:.85rem; border:1px solid var(--border); border-radius:4px; margin-top:4px; box-sizing:border-box;"></textarea></label>
+                            <label>Quote / Key Takeaway <textarea name="quote" id="advice-form-quote" rows="2" placeholder="The core sentence or quote juniors should remember..." style="width:100%; padding:8px; font-family:inherit; font-size:.85rem; border:1px solid var(--border); border-radius:4px; margin-top:4px; box-sizing:border-box;"></textarea></label>
                             <label>Notes / Context <textarea name="details" id="advice-form-details" rows="2" placeholder="Extra context, lecture takeaway, or explanation..." style="width:100%; padding:8px; font-family:inherit; font-size:.85rem; border:1px solid var(--border); border-radius:4px; margin-top:4px; box-sizing:border-box;"></textarea></label>
                             <button class="gallery-admin-primary" type="submit">Publish to Guide</button>
                         </form>
+                        <div class="gallery-admin-existing" style="margin-top:14px;">
+                            <h3>Shared by visitors, waiting for review</h3>
+                            <div id="admin-advice-pending" class="admin-sub-list"></div>
+                        </div>
                         <div class="gallery-admin-existing" style="margin-top:14px;">
                             <h3>Published advice entries</h3>
                             <div id="admin-advice-list" class="gallery-admin-request-list"></div>
@@ -1522,6 +1550,14 @@
                 }
             }
             window.openGuideSection = openSection;
+
+            // In-text links such as "see Friday Prayers" open that section too
+            document.addEventListener('click', e => {
+                const link = e.target.closest('[data-open-section]');
+                if (!link) return;
+                e.preventDefault();
+                openSection(link.dataset.openSection, true);
+            });
 
             navLinks.forEach(a => a.addEventListener('click', function (e) {
                 e.preventDefault();
@@ -1736,20 +1772,29 @@
                 });
             });
 
-            // ── Personal Advice: stored in the database so every visitor sees it ──
+            // ── Personal Advice: anyone can share; admins publish. Stored in the database. ──
             // Entries are inserted with textContent only, so quotes or < > in them can't break the page.
             const ADVICE_API = 'https://bsaxkggwofrzjroqxezp.supabase.co';
             const ADVICE_KEY = 'sb_publishable_y_PLu8Q7L-J10H4-wdrJ9g_xi6XnVQF';
+            const ADVICE_FIELDS = 'id,title,category,quote,details,url,shared_by,status,created_at';
+            const CATEGORY_NAMES = { Advice: 'Advice', Lecture: 'Lecture', Article: 'Article', Book: 'Book', Quote: 'Quote', Other: 'Resource' };
             const adviceListEl = document.getElementById('adviceList');
             const adminAdviceListEl = document.getElementById('admin-advice-list');
+            const adminPendingEl = document.getElementById('admin-advice-pending');
             const adminAdviceCountEl = document.getElementById('admin-advice-count');
             const adviceForm = document.getElementById('admin-add-advice-form');
             const bundledAdvice = (typeof initialPersonalAdvice !== 'undefined' && Array.isArray(initialPersonalAdvice)) ? initialPersonalAdvice : [];
             let adviceItems = bundledAdvice;
+            let pendingAdvice = [];
 
             function safeLink(value) {
                 try { const link = new URL(value); return link.protocol === 'https:' ? link.href : ''; }
                 catch { return ''; }
+            }
+            function linkLabel(link) {
+                const host = new URL(link).hostname.replace(/^www\.|^m\./, '');
+                if (/(^|\.)youtube\.com$|^youtu\.be$/.test(host)) return 'Watch on YouTube ↗';
+                return `Open on ${host} ↗`;
             }
             function make(tag, className, text) {
                 const node = document.createElement(tag);
@@ -1760,7 +1805,7 @@
 
             async function loadPersonalAdvice() {
                 try {
-                    const response = await fetch(`${ADVICE_API}/rest/v1/personal_advice?select=id,title,category,quote,details,url,created_at&order=created_at.desc`, { headers: { apikey: ADVICE_KEY } });
+                    const response = await fetch(`${ADVICE_API}/rest/v1/personal_advice?select=${ADVICE_FIELDS}&status=eq.published&order=created_at.desc`, { headers: { apikey: ADVICE_KEY } });
                     if (response.ok) {
                         const rows = await response.json();
                         if (Array.isArray(rows)) adviceItems = [...rows, ...bundledAdvice];
@@ -1774,38 +1819,40 @@
                 }
             }
 
-            function renderPersonalAdvice() {
-                if (!adviceListEl) return;
-                adviceListEl.replaceChildren();
-                if (!adviceItems.length) {
-                    adviceListEl.append(make('p', 'advice-empty', 'Advice from seniors and teachers will appear here soon.'));
-                    renderAdminAdviceList();
-                    return;
+            function adviceCard(item, idx) {
+                const card = make('div', 'advice-card');
+                card.id = `advice-${item.id || idx}`;
+                const top = make('div', 'advice-top');
+                top.append(make('div', 'advice-title', item.title || ''), make('span', 'advice-pill', CATEGORY_NAMES[item.category] || item.category || 'Advice'));
+                card.append(top);
+                if (item.quote) card.append(make('div', 'advice-quote', `“${item.quote}”`));
+                if (item.details) card.append(make('div', 'advice-details', item.details));
+                const footer = make('div', 'advice-footer');
+                const left = make('div');
+                const link = safeLink(item.url || '');
+                if (link) {
+                    const a = make('a', 'advice-link', linkLabel(link));
+                    a.href = link; a.target = '_blank'; a.rel = 'noopener noreferrer';
+                    left.append(a);
                 }
-                adviceItems.forEach((item, idx) => {
-                    const card = make('div', 'advice-card');
-                    card.id = `advice-${item.id || idx}`;
-                    const top = make('div', 'advice-top');
-                    top.append(make('div', 'advice-title', item.title || ''), make('span', 'advice-pill', item.category || 'Advice'));
-                    card.append(top);
-                    if (item.quote) card.append(make('div', 'advice-quote', `“${item.quote}”`));
-                    if (item.details) card.append(make('div', 'advice-details', item.details));
-                    const footer = make('div', 'advice-footer');
-                    const left = make('div');
-                    const link = safeLink(item.url || '');
-                    if (link) {
-                        const a = make('a', 'advice-link', 'Open link ↗');
-                        a.href = link; a.target = '_blank'; a.rel = 'noopener noreferrer';
-                        left.append(a);
-                    }
+                if (item.shared_by) left.append(make('div', 'advice-by', `Shared by ${item.shared_by}`));
+                footer.append(left);
+                if (item.status !== 'pending') {
                     const share = make('button', 'lc-share-btn');
                     share.type = 'button';
                     share.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg><span>Share</span>';
                     share.addEventListener('click', () => copyAdviceLink(card.id, item.title || 'advice'));
-                    footer.append(left, share);
-                    card.append(footer);
-                    adviceListEl.append(card);
-                });
+                    footer.append(share);
+                }
+                card.append(footer);
+                return card;
+            }
+
+            function renderPersonalAdvice() {
+                if (!adviceListEl) return;
+                adviceListEl.replaceChildren();
+                if (!adviceItems.length) adviceListEl.append(make('p', 'advice-empty', 'Nothing shared yet. Be the first: tap Share above.'));
+                adviceItems.forEach((item, idx) => adviceListEl.append(adviceCard(item, idx)));
                 renderAdminAdviceList();
             }
 
@@ -1822,32 +1869,78 @@
             }
             window.copyAdviceLink = copyAdviceLink;
 
+            function adminButton(text, className, onClick) {
+                const button = make('button', className, text);
+                button.type = 'button';
+                button.addEventListener('click', async () => {
+                    button.disabled = true;
+                    try { await onClick(); }
+                    catch (error) { button.disabled = false; showToast(error.message || 'Something went wrong. Sign in again and retry.'); }
+                });
+                return button;
+            }
+
+            // Called by the admin script after sign-in
+            window.VNIT_LOAD_PENDING_ADVICE = async function () {
+                if (!adminPendingEl || !window.VNIT_ADMIN) return;
+                try {
+                    const rows = await window.VNIT_ADMIN.adminApi(`/rest/v1/personal_advice?select=${ADVICE_FIELDS}&status=eq.pending&order=created_at.asc`, { method: 'GET' });
+                    pendingAdvice = Array.isArray(rows) ? rows : [];
+                } catch (error) { pendingAdvice = []; showToast(error.message); }
+                renderAdminAdviceList();
+            };
+
             function renderAdminAdviceList() {
+                if (adminPendingEl) {
+                    adminPendingEl.replaceChildren();
+                    if (!pendingAdvice.length) adminPendingEl.append(make('p', 'gallery-admin-hint', 'Nothing waiting.'));
+                    pendingAdvice.forEach(item => {
+                        const box = make('article', 'admin-sub');
+                        box.append(adviceCard(item, 0));
+                        const actions = make('div', 'admin-sub-actions');
+                        actions.style.marginTop = '10px';
+                        actions.append(
+                            adminButton('Publish', 'gallery-admin-primary', async () => {
+                                await window.VNIT_ADMIN.adminApi(`/rest/v1/personal_advice?id=eq.${encodeURIComponent(item.id)}`, { method: 'PATCH', body: JSON.stringify({ status: 'published' }) });
+                                pendingAdvice = pendingAdvice.filter(other => other !== item);
+                                adviceItems = [{ ...item, status: 'published' }, ...adviceItems];
+                                renderPersonalAdvice();
+                                showToast('Published to the guide.');
+                            }),
+                            adminButton('Reject', 'gallery-admin-delete', async () => {
+                                if (!confirm(`Reject and delete "${item.title}"?`)) throw new Error('Kept for review.');
+                                await window.VNIT_ADMIN.adminApi(`/rest/v1/personal_advice?id=eq.${encodeURIComponent(item.id)}`, { method: 'DELETE' });
+                                pendingAdvice = pendingAdvice.filter(other => other !== item);
+                                renderAdminAdviceList();
+                                showToast('Rejected and deleted.');
+                            }),
+                        );
+                        box.append(actions);
+                        adminPendingEl.append(box);
+                    });
+                }
                 if (!adminAdviceListEl) return;
                 const saved = adviceItems.filter(item => typeof item.id === 'string' && /^[0-9a-f-]{36}$/i.test(item.id));
-                if (adminAdviceCountEl) adminAdviceCountEl.textContent = `${saved.length} published`;
+                if (adminAdviceCountEl) {
+                    adminAdviceCountEl.textContent = pendingAdvice.length ? `${pendingAdvice.length} waiting` : `${saved.length} published`;
+                    adminAdviceCountEl.classList.toggle('has-pending', pendingAdvice.length > 0);
+                }
                 adminAdviceListEl.replaceChildren();
                 if (!saved.length) {
-                    adminAdviceListEl.append(make('p', 'gallery-admin-hint', 'Nothing published yet. Entries you add above appear here and on the guide for everyone.'));
+                    adminAdviceListEl.append(make('p', 'gallery-admin-hint', 'Nothing published yet.'));
                     return;
                 }
                 saved.forEach(item => {
                     const row = make('div', 'gallery-admin-request-row');
                     const info = make('div');
-                    info.append(make('strong', '', item.title), make('small', '', ` ${item.category || 'Advice'}`));
-                    const del = make('button', 'gallery-admin-delete', 'Delete');
-                    del.type = 'button';
-                    del.addEventListener('click', async () => {
-                        if (!confirm(`Delete "${item.title}" from the guide?`)) return;
-                        del.disabled = true;
-                        try {
-                            await window.VNIT_ADMIN.adminApi(`/rest/v1/personal_advice?id=eq.${encodeURIComponent(item.id)}`, { method: 'DELETE' });
-                            adviceItems = adviceItems.filter(other => other !== item);
-                            renderPersonalAdvice();
-                            showToast('Advice entry deleted.');
-                        } catch (error) { del.disabled = false; showToast(error.message); }
-                    });
-                    row.append(info, del);
+                    info.append(make('strong', '', item.title), make('small', '', ` ${CATEGORY_NAMES[item.category] || item.category}${item.shared_by ? ` · ${item.shared_by}` : ''}`));
+                    row.append(info, adminButton('Delete', 'gallery-admin-delete', async () => {
+                        if (!confirm(`Delete "${item.title}" from the guide?`)) throw new Error('Not deleted.');
+                        await window.VNIT_ADMIN.adminApi(`/rest/v1/personal_advice?id=eq.${encodeURIComponent(item.id)}`, { method: 'DELETE' });
+                        adviceItems = adviceItems.filter(other => other !== item);
+                        renderPersonalAdvice();
+                        showToast('Advice entry deleted.');
+                    }));
                     adminAdviceListEl.append(row);
                 });
             }
@@ -1856,21 +1949,21 @@
                 adviceForm.addEventListener('submit', async e => {
                     e.preventDefault();
                     const button = adviceForm.querySelector('button[type="submit"]');
+                    const rawUrl = document.getElementById('advice-form-url').value.trim();
                     const entry = {
                         title: document.getElementById('advice-form-title').value.trim(),
                         category: document.getElementById('advice-form-cat').value || 'Advice',
-                        url: safeLink(document.getElementById('advice-form-url').value.trim()),
+                        url: safeLink(rawUrl),
                         quote: document.getElementById('advice-form-quote').value.trim(),
                         details: document.getElementById('advice-form-details').value.trim(),
+                        status: 'published',
                     };
-                    if (!entry.title || !entry.quote) return;
-                    if (document.getElementById('advice-form-url').value.trim() && !entry.url) {
-                        showToast('Links must start with https://');
-                        return;
-                    }
+                    if (!entry.title) return;
+                    if (rawUrl && !entry.url) { showToast('Links must start with https://'); return; }
+                    if (!entry.url && !entry.quote && !entry.details) { showToast('Add a link, a quote or some notes.'); return; }
                     button.disabled = true;
                     try {
-                        const rows = await window.VNIT_ADMIN.adminApi('/rest/v1/personal_advice', {
+                        const rows = await window.VNIT_ADMIN.adminApi(`/rest/v1/personal_advice?select=${ADVICE_FIELDS}`, {
                             method: 'POST', headers: { Prefer: 'return=representation' }, body: JSON.stringify(entry),
                         });
                         adviceItems = [...(Array.isArray(rows) ? rows : []), ...adviceItems];

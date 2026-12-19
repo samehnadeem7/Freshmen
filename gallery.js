@@ -22,7 +22,8 @@
             <button type="button" class="gallery-viewer-arrow gallery-viewer-prev" aria-label="Previous photo">‹</button>
             <div class="gallery-viewer-image-wrap"><img alt=""></div>
             <button type="button" class="gallery-viewer-arrow gallery-viewer-next" aria-label="Next photo">›</button>
-        </div>`;
+        </div>
+        <p class="gallery-viewer-caption" aria-live="polite"></p>`;
     document.body.append(viewer);
     const viewerImage = viewer.querySelector('img');
     const previous = viewer.querySelector('.gallery-viewer-prev');
@@ -35,6 +36,9 @@
         viewerImage.hidden = true;
         viewerImage.alt = photo.alt || event.occasion;
         viewerImage.src = photo.src;
+        const caption = viewer.querySelector('.gallery-viewer-caption');
+        caption.textContent = [photo.caption, photo.credit].filter(Boolean).join(' · ');
+        caption.hidden = !caption.textContent;
         previous.disabled = index === 0;
         next.disabled = index === visiblePhotos.length - 1;
     }
@@ -96,6 +100,17 @@
             link.append(label);
         }
         figure.append(link);
+        if (photo.caption || photo.credit) {
+            const caption = document.createElement('figcaption');
+            if (photo.caption) caption.append(document.createTextNode(photo.caption));
+            if (photo.credit) {
+                const credit = document.createElement('span');
+                credit.className = 'gallery-credit';
+                credit.textContent = photo.credit;
+                caption.append(credit);
+            }
+            figure.append(caption);
+        }
         return figure;
     }
 
@@ -111,6 +126,12 @@
         date.dateTime = event.date;
         date.textContent = dateLabel(event.date);
         details.append(title);
+        if (event.description) {
+            const about = document.createElement('p');
+            about.className = 'gallery-occasion-about';
+            about.textContent = event.description;
+            details.append(about);
+        }
 
         const controls = document.createElement('div');
         controls.className = 'gallery-scroll-controls';
@@ -156,9 +177,10 @@
 
     function render() {
         filters.replaceChildren();
-        const years = [...new Set([2025, 2026, ...events.map(event => Number(event.date.slice(0, 4)))])].sort((a, b) => b - a);
-        const tags = [...new Set(events.map(event => event.tag).filter(Boolean))];
-        for (const option of [{ value: 'all', label: 'All' }, ...years.map(year => ({ value: String(year), label: String(year) })), ...tags.map(tag => ({ value: `tag:${tag}`, label: tag }))]) {
+        // Events are the only grouping: no fixed sections. Year chips appear once there is more than one year.
+        const years = [...new Set(events.map(event => Number(event.date.slice(0, 4))))].sort((a, b) => b - a);
+        filters.hidden = years.length < 2;
+        for (const option of years.length < 2 ? [] : [{ value: 'all', label: 'All' }, ...years.map(year => ({ value: String(year), label: String(year) }))]) {
             const button = document.createElement('button');
             button.type = 'button';
             button.className = 'gallery-filter';

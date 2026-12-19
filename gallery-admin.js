@@ -6,6 +6,7 @@
     const OWNER_EMAIL = 'fawazgp77@gmail.com';
     const BUCKET = 'campus-gallery';
     const SESSION_KEY = 'vnit-site-admin-session';
+    const GALLERY_QUERY = '/rest/v1/gallery_occasions?select=id,title,event_date,tag,description,gallery_photos(id,storage_path,source_url,alt_text,label,caption,credit,sort_order)&order=event_date.desc';
     const panel = document.getElementById('gallery-admin');
     if (!panel) return;
 
@@ -78,7 +79,7 @@
 
     async function hydratePublicGallery() {
         try {
-            const rows = await api('/rest/v1/gallery_occasions?select=id,title,event_date,tag,gallery_photos(id,storage_path,source_url,alt_text,label,caption,sort_order)&order=event_date.desc', {}, null);
+            const rows = await api(GALLERY_QUERY, {}, null);
             if (!Array.isArray(rows)) return;
             window.VNIT_GALLERY_SET_EVENTS?.(toEvents(rows));
         } catch (error) {
@@ -96,6 +97,7 @@
             occasion: row.title,
             date: row.event_date,
             tag: row.tag || 'Campus Life',
+            description: row.description || '',
             photos: (row.gallery_photos || []).sort((a, b) => a.sort_order - b.sort_order).map(photo => ({
                 id: photo.id,
                 storagePath: photo.storage_path,
@@ -103,6 +105,7 @@
                 alt: photo.alt_text || row.title,
                 label: photo.label || '',
                 caption: photo.caption || '',
+                credit: photo.credit || '',
             })),
         }));
     }
@@ -133,10 +136,10 @@
     async function loadDashboard() {
         setMessage(dashboardMessage, '');
         await adminApi('/functions/v1/site-admin', { method: 'POST', body: JSON.stringify({ action: 'status' }) });
-        currentRows = await adminApi('/rest/v1/gallery_occasions?select=id,title,event_date,tag,gallery_photos(id,storage_path,source_url,alt_text,label,caption,sort_order)&order=event_date.desc', { method: 'GET' });
+        currentRows = await adminApi(GALLERY_QUERY, { method: 'GET' });
         renderOccasionOptions();
         renderOccasions();
-        await Promise.all([loadReviewRestaurants(), loadRestaurantRequests(), loadSubmissions()]);
+        await Promise.all([loadReviewRestaurants(), loadRestaurantRequests(), loadSubmissions(), window.VNIT_LOAD_PENDING_ADVICE?.()]);
     }
 
     // ── Photo submissions from visitors ──
@@ -144,7 +147,7 @@
         const list = document.getElementById('admin-sub-list');
         const count = document.getElementById('admin-sub-count');
         if (!list) return;
-        list.textContent = 'Loading photo submissions…';
+        list.textContent = 'Loading gallery posts…';
         try {
             const result = await adminApi('/functions/v1/site-admin', { method: 'POST', body: JSON.stringify({ action: 'list_photo_submissions' }) });
             renderSubmissions(Array.isArray(result?.submissions) ? result.submissions : []);
@@ -167,7 +170,7 @@
         if (!items.length) {
             const empty = document.createElement('p');
             empty.className = 'gallery-admin-hint';
-            empty.textContent = 'No photos waiting for review.';
+            empty.textContent = 'No posts waiting for review.';
             list.append(empty);
             return;
         }
@@ -179,22 +182,24 @@
         card.className = 'admin-sub';
         const meta = document.createElement('div');
         meta.className = 'admin-sub-meta';
-        const who = document.createElement('strong');
-        who.textContent = item.submitter_name || 'Anonymous';
-        const occasion = currentRows.find(row => row.id === item.occasion_id);
-        const where = item.occasion_id ? (occasion ? occasion.title : 'a section that was since deleted') : `new event: “${item.suggested_event}”`;
-        meta.append(who, document.createTextNode(` · ${item.photos.length} photo${item.photos.length === 1 ? '' : 's'} · for ${where} · ${new Date(item.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}`));
+        const title = document.createElement('strong');
+        title.textContent = item.event_title;
+        const when = new Date(`${item.event_date}-01T12:00:00`).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
+        meta.append(title, document.createTextNode(` · ${when} · ${item.photos.length} photo${item.photos.length === 1 ? '' : 's'} · from ${item.submitter_name || 'Anonymous'}`));
         card.append(meta);
-        if (item.caption) {
-            const caption = document.createElement('p');
-            caption.className = 'admin-sub-caption';
-            caption.textContent = `“${item.caption}”`;
-            card.append(caption);
+        if (item.event_description) {
+            const about = document.createElement('p');
+            about.className = 'admin-sub-caption';
+            about.textContent = item.event_description;
+            card.append(about);
         }
 
         const grid = document.createElement('div');
         grid.className = 'admin-sub-photos';
+        const descriptionInputs = new Map();
         for (const photo of item.photos) {
+            const wrap = document.createElement('div');
+            wrap.className = 'admin-sub-photo-wrap';
             const tile = document.createElement('label');
             tile.className = 'admin-sub-photo';
             const tick = document.createElement('input');
@@ -206,54 +211,54 @@
             if (photo.url) {
                 const image = document.createElement('img');
                 image.src = photo.url;
-                image.alt = 'Submitted photo';
+                image.alt = photo.description || 'Submitted photo';
                 image.loading = 'lazy';
                 const open = document.createElement('a');
                 open.href = photo.url; open.target = '_blank'; open.rel = 'noopener noreferrer'; open.textContent = 'View';
                 tile.append(image, open);
             }
-            grid.append(tile);
+            const description = document.createElement('textarea');
+            description.className = 'admin-sub-desc';
+            description.rows = 2;
+            description.maxLength = 300;
+            description.value = photo.description || '';
+            description.placeholder = 'No description';
+            description.setAttribute('aria-label', 'Photo description');
+            descriptionInputs.set(photo.path, description);
+            wrap.append(tile, description);
+            grid.append(wrap);
         }
         card.append(grid);
 
+        // Put the photos under an existing event with the same name, or create the event
         const fields = document.createElement('div');
         fields.className = 'gallery-admin-fields';
-        const sectionLabel = document.createElement('label');
-        sectionLabel.textContent = 'Add to gallery section';
+        const eventLabel = document.createElement('label');
+        eventLabel.textContent = 'Show under event';
         const select = document.createElement('select');
-        for (const row of currentRows) select.append(new Option(`${row.title} · ${row.event_date.slice(0, 4)}`, row.id));
-        select.append(new Option('＋ Create a new section…', '__new__'));
-        select.value = occasion ? occasion.id : '__new__';
-        sectionLabel.append(select);
+        select.append(new Option(`＋ New event: ${item.event_title}`, '__new__'));
+        for (const row of currentRows) select.append(new Option(`${row.title} · ${row.event_date.slice(0, 7)}`, row.id));
+        const match = currentRows.find(row => row.title.trim().toLowerCase() === item.event_title.trim().toLowerCase());
+        select.value = match ? match.id : '__new__';
+        eventLabel.append(select);
+        fields.append(eventLabel);
+        const newEvent = document.createElement('div');
+        newEvent.className = 'gallery-admin-fields';
         const nameLabel = document.createElement('label');
-        nameLabel.textContent = 'Photo label';
-        const label = document.createElement('input');
-        label.type = 'text'; label.maxLength = 100; label.value = item.caption || ''; label.placeholder = 'Optional';
-        nameLabel.append(label);
-        fields.append(sectionLabel, nameLabel);
-
-        const newSection = document.createElement('div');
-        newSection.className = 'gallery-admin-fields';
-        const titleLabel = document.createElement('label');
-        titleLabel.textContent = 'New section heading';
-        const title = document.createElement('input');
-        title.type = 'text'; title.maxLength = 100; title.value = item.suggested_event || '';
-        titleLabel.append(title);
-        const dateLabel = document.createElement('label');
-        dateLabel.textContent = 'Month';
+        nameLabel.textContent = 'Event name';
+        const name = document.createElement('input');
+        name.type = 'text'; name.maxLength = 100; name.value = item.event_title;
+        nameLabel.append(name);
+        const monthLabel = document.createElement('label');
+        monthLabel.textContent = 'Month';
         const month = document.createElement('input');
-        month.type = 'month'; month.value = new Date(item.created_at).toISOString().slice(0, 7);
-        dateLabel.append(month);
-        const groupLabel = document.createElement('label');
-        groupLabel.textContent = 'Filter group';
-        const group = document.createElement('input');
-        group.type = 'text'; group.maxLength = 40; group.value = 'Campus Life';
-        groupLabel.append(group);
-        newSection.append(titleLabel, dateLabel, groupLabel);
-        const syncNew = () => { newSection.hidden = select.value !== '__new__'; };
+        month.type = 'month'; month.value = item.event_date;
+        monthLabel.append(month);
+        newEvent.append(nameLabel, monthLabel);
+        const syncNew = () => { newEvent.hidden = select.value !== '__new__'; };
         select.addEventListener('change', syncNew);
         syncNew();
-        card.append(fields, newSection);
+        card.append(fields, newEvent);
 
         const actions = document.createElement('div');
         actions.className = 'admin-sub-actions';
@@ -266,22 +271,23 @@
 
         const busy = on => { approve.disabled = on; reject.disabled = on; };
         approve.addEventListener('click', async () => {
-            const keep = [...grid.querySelectorAll('input:checked')].map(input => input.value);
-            if (!keep.length) return setMessage(dashboardMessage, 'Tick at least one photo to approve, or reject the set.', true);
+            const keep = [...grid.querySelectorAll('input[type="checkbox"]:checked')].map(input => input.value);
+            if (!keep.length) return setMessage(dashboardMessage, 'Tick at least one photo to approve, or reject the post.', true);
             busy(true);
             try {
                 let occasionId = select.value;
                 if (occasionId === '__new__') {
-                    if (!title.value.trim() || !month.value) throw new Error('Enter a heading and month for the new section.');
+                    if (!name.value.trim() || !month.value) throw new Error('Enter the event name and month.');
                     const created = await adminApi('/rest/v1/gallery_occasions', {
                         method: 'POST', headers: { Prefer: 'return=representation' },
-                        body: JSON.stringify({ title: title.value.trim(), event_date: month.value, tag: group.value.trim() || 'Campus Life' }),
+                        body: JSON.stringify({ title: name.value.trim(), event_date: month.value, description: item.event_description || '' }),
                     });
                     occasionId = created[0].id;
                 }
+                const descriptions = Object.fromEntries([...descriptionInputs].map(([path, input]) => [path, input.value.trim()]));
                 const result = await adminApi('/functions/v1/site-admin', {
                     method: 'POST',
-                    body: JSON.stringify({ action: 'approve_photo_submission', submission_id: item.id, occasion_id: occasionId, keep, label: label.value.trim() }),
+                    body: JSON.stringify({ action: 'approve_photo_submission', submission_id: item.id, occasion_id: occasionId, keep, descriptions }),
                 });
                 await refreshGallery();
                 await loadSubmissions();
@@ -289,12 +295,12 @@
             } catch (error) { busy(false); setMessage(dashboardMessage, error.message, true); }
         });
         reject.addEventListener('click', async () => {
-            if (!window.confirm('Reject and delete these photos? This cannot be undone.')) return;
+            if (!window.confirm('Reject this post and delete its photos? This cannot be undone.')) return;
             busy(true);
             try {
                 await adminApi('/functions/v1/site-admin', { method: 'POST', body: JSON.stringify({ action: 'reject_photo_submission', submission_id: item.id }) });
                 await loadSubmissions();
-                setMessage(dashboardMessage, 'Submission rejected and deleted.');
+                setMessage(dashboardMessage, 'Post rejected and its photos deleted.');
             } catch (error) { busy(false); setMessage(dashboardMessage, error.message, true); }
         });
         return card;
@@ -588,7 +594,7 @@
     document.getElementById('admin-review-more').addEventListener('click', () => loadAdminReviews());
 
     async function refreshGallery() {
-        const rows = await adminApi('/rest/v1/gallery_occasions?select=id,title,event_date,tag,gallery_photos(id,storage_path,source_url,alt_text,label,caption,sort_order)&order=event_date.desc', { method: 'GET' });
+        const rows = await adminApi(GALLERY_QUERY, { method: 'GET' });
         currentRows = rows;
         window.VNIT_GALLERY_SET_EVENTS?.(toEvents(rows));
         renderOccasionOptions();
