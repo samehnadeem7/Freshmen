@@ -4,10 +4,8 @@
 // Everything waits for an admin to approve it before it appears on the guide.
 (() => {
     'use strict';
-    const API = 'https://bsaxkggwofrzjroqxezp.supabase.co';
-    const PUBLIC_KEY = 'sb_publishable_y_PLu8Q7L-J10H4-wdrJ9g_xi6XnVQF';
-    // Public anon JWT required by the Edge Function gateway. Not a secret or admin key.
-    const ANON_JWT = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJzYXhrZ2d3b2Zyempyb3F4ZXpwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA1ODI2NTksImV4cCI6MjEwNjE1ODY1OX0.Gr87K0spbLkWhYH0Fxl0mlUY2D2GhfOsFq2GHQtH9Qc';
+    const API = 'https://oaunntiahjrmgafejdgb.supabase.co';
+    const PUBLIC_KEY = 'sb_publishable_aYohxN8uYvNW-SJOqOcDcA_cYKCp0gf';
     const MAX_PHOTOS = 8;
     const MAX_BYTES = 620000;
 
@@ -25,7 +23,7 @@
     async function send(payload) {
         const response = await fetch(`${API}/functions/v1/community-submit`, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json', apikey: PUBLIC_KEY, Authorization: `Bearer ${ANON_JWT}` },
+            headers: { 'Content-Type': 'application/json', apikey: PUBLIC_KEY },
             body: JSON.stringify({ ...payload, guest_token: guestToken(), consent: true }),
         }).catch(() => { throw new Error('No connection. Check your internet and try again.'); });
         const result = await response.json().catch(() => ({}));

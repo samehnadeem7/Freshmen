@@ -4,7 +4,7 @@ The static site uses `feedback.js` and `feedback.css`. Existing restaurant names
 
 ## Connected Supabase resources
 
-Project: `bsaxkggwofrzjroqxezp`.
+Project: `oaunntiahjrmgafejdgb` (organization VNIT Guide). Set up from `database/new-project-setup.sql`.
 
 - `guide_restaurants`: the 27 restaurant IDs and display names.
 - `restaurant_reviews`: star ratings, names, text, photo paths, timestamps, and private hashed guest identifiers.
@@ -21,7 +21,7 @@ Guests can post 1–5 stars, up to 2,000 characters of optional text, an optiona
 
 A random guest token is retained in local storage. A database uniqueness constraint allows one review per restaurant per token. This is lightweight duplicate prevention, not verified identity: another browser or cleared site storage can create a new guest. Server limits also allow at most 10 submission attempts per guest and 60 per IP per hourly window; a shared campus connection may share that limit. Raw IP addresses are not stored. Guest hashes and rate-limit state cannot be read through the public API.
 
-Only the publishable key and public anon JWT belong in the frontend. The latter is used for Edge Function gateway verification. The service-role key stays inside the Edge Function runtime. Guests cannot insert, update, or delete reviews directly. Unsuccessful upload sequences are cleaned up through the Storage API. Guests can remove their own review from the same browser; signed-in site admins can remove any review through the separate `site-admin` Edge Function. No review editing, moderation queue, or CAPTCHA is implemented.
+Only the publishable key belongs in the frontend. Edge Functions are deployed with JWT verification off and check callers themselves (rate limits for guests; a verified admin session for site-admin). The service-role key stays inside the Edge Function runtime. Guests cannot insert, update, or delete reviews directly. Unsuccessful upload sequences are cleaned up through the Storage API. Guests can remove their own review from the same browser; signed-in site admins can remove any review through the separate `site-admin` Edge Function. No review editing, moderation queue, or CAPTCHA is implemented.
 
 Review lists show ten at a time using a timestamp/ID cursor. Averages refresh after posting, when opening a panel, and when returning to the page. Failed submissions retain form text and prepared photos for retry; the request ID makes a retry after a lost success response idempotent.
 

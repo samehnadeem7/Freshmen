@@ -1,6 +1,6 @@
 # Site administration
 
-The footer **Admin login** controls gallery content, admin accounts, and restaurant review removal. The owner account is `fawazgp77@gmail.com`. Passwords are stored as hashes by Supabase Auth, never in static files or gallery tables. The former gallery invitation route has been retired.
+The footer **Admin login** controls gallery content, admin accounts, and restaurant review removal. The owner account is `samehnadeem7@gmail.com`. Passwords are stored as hashes by Supabase Auth, never in static files or gallery tables. The former gallery invitation route has been retired.
 
 ## Accounts
 
@@ -34,4 +34,4 @@ In the admin panel, **Gallery posts to review** shows each post with previews an
 
 **Limits.** 8 posts per visitor and 50 per network each hour, at most 10 waiting per visitor, and a hidden honeypot field for bots.
 
-**Setup.** Run `database/community-sharing.sql` (additive, safe to rerun), deploy `supabase/functions/community-submit` with JWT verification on, and redeploy `supabase/functions/site-admin`.
+**Setup.** Run `database/community-sharing.sql` (additive, safe to rerun), deploy `supabase/functions/community-submit` with JWT verification off (it checks callers itself), and redeploy `supabase/functions/site-admin`.

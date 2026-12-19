@@ -1,4 +1,15 @@
-const OWNER_EMAIL = 'fawazgp77@gmail.com'
+// Server key: the new secret key when the project provides one, else the legacy service-role key.
+function serverKey(): string {
+  try {
+    const keys = JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS') || '{}');
+    if (typeof keys.default === 'string' && keys.default) return keys.default;
+  } catch { /* fall back below */ }
+  return Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
+}
+// New secret keys (sb_...) go only in the apikey header; legacy JWT keys also go in Authorization.
+const authHeaders = (key: string): Record<string, string> =>
+  key.startsWith('sb_') ? { apikey: key } : { apikey: key, Authorization: `Bearer ${key}` };
+const OWNER_EMAIL = 'samehnadeem7@gmail.com'
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const cors = {
@@ -14,7 +25,7 @@ Deno.serve(async (request) => {
   if (request.method === 'OPTIONS') return new Response(null, { headers: cors })
   if (request.method !== 'POST') return reply(405, { error: 'Use POST.' })
   const url = Deno.env.get('SUPABASE_URL')
-  const key = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
+  const key = serverKey()
   if (!url || !key) return reply(503, { error: 'Admin service is unavailable.' })
   const token = request.headers.get('authorization')?.replace(/^Bearer\s+/i, '')
   if (!token) return reply(401, { error: 'Sign in to continue.' })
@@ -30,7 +41,7 @@ Deno.serve(async (request) => {
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('Invalid request')
     input = parsed
   } catch { return reply(400, { error: 'Invalid request.' }) }
-  const headers = { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' }
+  const headers = { ...authHeaders(key), 'Content-Type': 'application/json' }
 
   if (input.action === 'status') {
     return reply(200, { ok: true, can_manage: user.app_metadata?.must_change_password !== true })
@@ -192,13 +203,13 @@ Deno.serve(async (request) => {
     }
     for (const photo of chosen) {
       const download = await fetch(`${url}/storage/v1/object/${PENDING_BUCKET}/${store(photo.path)}`, {
-        headers: { apikey: key, Authorization: `Bearer ${key}` },
+        headers: { ...authHeaders(key) },
       }).catch(() => null)
       if (!download?.ok) { await rollback(); return reply(502, { error: 'Could not read a submitted photo.' }) }
       const target = `${occasionId}/${crypto.randomUUID()}.jpg`
       const upload = await fetch(`${url}/storage/v1/object/${GALLERY_BUCKET}/${store(target)}`, {
         method: 'POST',
-        headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'image/jpeg', 'Cache-Control': 'max-age=31536000' },
+        headers: { ...authHeaders(key), 'Content-Type': 'image/jpeg', 'Cache-Control': 'max-age=31536000' },
         body: await download.arrayBuffer(),
       }).catch(() => null)
       if (!upload?.ok) { await rollback(); return reply(502, { error: 'Could not publish a photo.' }) }

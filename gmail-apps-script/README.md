@@ -5,7 +5,7 @@ The website stores a restaurant suggestion in Supabase. This Apps Script worker 
 1. Open [script.google.com](https://script.google.com), create a project, and paste in `Code.gs`.
 2. In **Project Settings → Script Properties**, add:
    - `RESTAURANT_REQUEST_EMAIL`: the Gmail address that should receive suggestions.
-   - `RESTAURANT_MAIL_ENDPOINT`: `https://bsaxkggwofrzjroqxezp.supabase.co/functions/v1/restaurant-requests`.
+   - `RESTAURANT_MAIL_ENDPOINT`: `https://oaunntiahjrmgafejdgb.supabase.co/functions/v1/restaurant-requests`.
    - `RESTAURANT_MAIL_TOKEN`: a long random value. Keep it private.
 3. In the Apps Script editor, run `installRestaurantRequestTrigger` once and approve the Gmail permission. The trigger then runs every five minutes. A web app deployment is not needed.
 

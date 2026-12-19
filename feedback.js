@@ -1,9 +1,7 @@
 (() => {
     'use strict';
-    const API = 'https://bsaxkggwofrzjroqxezp.supabase.co';
-    const PUBLIC_KEY = 'sb_publishable_y_PLu8Q7L-J10H4-wdrJ9g_xi6XnVQF';
-    // Public anon JWT is required by the Edge Function gateway. This is not a secret/admin key.
-    const ANON_JWT = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJzYXhrZ2d3b2Zyempyb3F4ZXpwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA1ODI2NTksImV4cCI6MjEwNjE1ODY1OX0.Gr87K0spbLkWhYH0Fxl0mlUY2D2GhfOsFq2GHQtH9Qc';
+    const API = 'https://oaunntiahjrmgafejdgb.supabase.co';
+    const PUBLIC_KEY = 'sb_publishable_aYohxN8uYvNW-SJOqOcDcA_cYKCp0gf';
     const PHOTO_BASE = `${API}/storage/v1/object/public/restaurant-review-photos/`;
     const summaries = new Map();
     const buttons = new Map();
@@ -359,7 +357,7 @@
             throw new Error('Use the browser you posted from to remove your review.');
         }
         return api('/functions/v1/restaurant-feedback', {
-            method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${ANON_JWT}` },
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ action, guest_token: token, restaurant_id: current.id, review_id: reviewId }),
         });
     }
@@ -447,7 +445,7 @@
         let posted = false;
         try {
             const result = await api('/functions/v1/restaurant-feedback', {
-                method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${ANON_JWT}` },
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     request_id: requestId, guest_token: guestToken, restaurant_id: current.id, rating,
                     author_name: $('#feedback-name').value.trim(), body: $('#feedback-body').value.trim(),
@@ -564,7 +562,7 @@
                 localStorage.setItem('vnit-feedback-guest', token);
             }
             await api('/functions/v1/restaurant-requests', {
-                method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${ANON_JWT}` },
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ request_id: suggestionId, guest_token: token, restaurant_name: name,
                     listing_url: rq('#request-listing').value.trim(), location, restaurant_type: type }),
             });

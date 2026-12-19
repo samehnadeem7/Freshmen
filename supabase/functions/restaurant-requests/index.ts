@@ -1,3 +1,14 @@
+// Server key: the new secret key when the project provides one, else the legacy service-role key.
+function serverKey(): string {
+  try {
+    const keys = JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS') || '{}');
+    if (typeof keys.default === 'string' && keys.default) return keys.default;
+  } catch { /* fall back below */ }
+  return Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
+}
+// New secret keys (sb_...) go only in the apikey header; legacy JWT keys also go in Authorization.
+const authHeaders = (key: string): Record<string, string> =>
+  key.startsWith('sb_') ? { apikey: key } : { apikey: key, Authorization: `Bearer ${key}` };
 const cors = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, apikey, content-type',
@@ -22,11 +33,11 @@ function validListing(value: string) {
 Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response(null, { headers: cors });
   if (req.method !== 'POST') return reply(405, { error: 'Use POST to send a restaurant request.' });
-  const key = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+  const key = serverKey();
   const url = Deno.env.get('SUPABASE_URL')!;
   const api = async (path: string, init: RequestInit = {}) => {
     const response = await fetch(url + path, { ...init, headers: {
-      apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', ...init.headers,
+      ...authHeaders(key), 'Content-Type': 'application/json', ...init.headers,
     } });
     const data = await response.text();
     const parsed = data ? JSON.parse(data) : null;

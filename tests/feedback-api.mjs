@@ -6,8 +6,7 @@ import { readFile } from 'node:fs/promises';
 const source = await readFile(new URL('../feedback.js', import.meta.url), 'utf8');
 const api = source.match(/const API = '([^']+)'/)[1];
 const key = source.match(/const PUBLIC_KEY = '([^']+)'/)[1];
-const jwt = source.match(/const ANON_JWT = '([^']+)'/)[1];
-const headers = { apikey: key, Authorization: `Bearer ${jwt}`, 'Content-Type': 'application/json' };
+const headers = { apikey: key, 'Content-Type': 'application/json' };
 const request = async (path, options = {}) => {
     const response = await fetch(api + path, { ...options, headers: { ...headers, ...options.headers } });
     return { status: response.status, data: await response.json() };

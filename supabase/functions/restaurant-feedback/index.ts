@@ -1,3 +1,14 @@
+// Server key: the new secret key when the project provides one, else the legacy service-role key.
+function serverKey(): string {
+  try {
+    const keys = JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS') || '{}');
+    if (typeof keys.default === 'string' && keys.default) return keys.default;
+  } catch { /* fall back below */ }
+  return Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
+}
+// New secret keys (sb_...) go only in the apikey header; legacy JWT keys also go in Authorization.
+const authHeaders = (key: string): Record<string, string> =>
+  key.startsWith('sb_') ? { apikey: key } : { apikey: key, Authorization: `Bearer ${key}` };
 // Guest endpoint: gateway verifies the public anon JWT; writes use a server-only key.
 // A public key identifies this app, not a person. Guest abuse limits are enforced below.
 const cors = {
@@ -20,8 +31,8 @@ Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response(null, { headers: cors });
   if (req.method !== 'POST') return reply(405, { error: 'Use POST to submit a review.' });
   const url = Deno.env.get('SUPABASE_URL')!;
-  const key = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
-  const headers = { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' };
+  const key = serverKey();
+  const headers = { ...authHeaders(key), 'Content-Type': 'application/json' };
   const api = async (path: string, init: RequestInit = {}) => {
     const response = await fetch(url + path, { ...init, headers: { ...headers, ...init.headers } });
     const text = await response.text();
