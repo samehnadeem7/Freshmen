@@ -15,8 +15,8 @@
     <script src="feedback.js?v=2" defer></script>
     <script src="gallery-data.js?v=2" defer></script>
     <script src="gallery.js?v=7" defer></script>
-    <script src="gallery-admin.js?v=9" defer></script>
-    <script src="community-submit.js?v=1" defer></script>
+    <script src="gallery-admin.js?v=10" defer></script>
+    <script src="community-submit.js?v=2" defer></script>
 
     <style>
         /* ── Reset & Base ── */
@@ -1869,10 +1869,11 @@
             }
             window.copyAdviceLink = copyAdviceLink;
 
-            function adminButton(text, className, onClick) {
+            function adminButton(text, className, onClick, confirmPrompt) {
                 const button = make('button', className, text);
                 button.type = 'button';
                 button.addEventListener('click', async () => {
+                    if (confirmPrompt && window.VNIT_CONFIRM_TAP && !window.VNIT_CONFIRM_TAP(button, confirmPrompt)) return;
                     button.disabled = true;
                     try { await onClick(); }
                     catch (error) { button.disabled = false; showToast(error.message || 'Something went wrong. Sign in again and retry.'); }
@@ -1908,12 +1909,11 @@
                                 showToast('Published to the guide.');
                             }),
                             adminButton('Reject', 'gallery-admin-delete', async () => {
-                                if (!confirm(`Reject and delete "${item.title}"?`)) throw new Error('Kept for review.');
                                 await window.VNIT_ADMIN.adminApi(`/rest/v1/personal_advice?id=eq.${encodeURIComponent(item.id)}`, { method: 'DELETE' });
                                 pendingAdvice = pendingAdvice.filter(other => other !== item);
                                 renderAdminAdviceList();
                                 showToast('Rejected and deleted.');
-                            }),
+                            }, 'Tap again to reject'),
                         );
                         box.append(actions);
                         adminPendingEl.append(box);
@@ -1935,12 +1935,11 @@
                     const info = make('div');
                     info.append(make('strong', '', item.title), make('small', '', ` ${CATEGORY_NAMES[item.category] || item.category}${item.shared_by ? ` · ${item.shared_by}` : ''}`));
                     row.append(info, adminButton('Delete', 'gallery-admin-delete', async () => {
-                        if (!confirm(`Delete "${item.title}" from the guide?`)) throw new Error('Not deleted.');
                         await window.VNIT_ADMIN.adminApi(`/rest/v1/personal_advice?id=eq.${encodeURIComponent(item.id)}`, { method: 'DELETE' });
                         adviceItems = adviceItems.filter(other => other !== item);
                         renderPersonalAdvice();
                         showToast('Advice entry deleted.');
-                    }));
+                    }, 'Tap again to delete'));
                     adminAdviceListEl.append(row);
                 });
             }

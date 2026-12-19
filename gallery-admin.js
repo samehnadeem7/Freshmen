@@ -26,6 +26,22 @@
     let restaurantRequests = [];
     const REVIEW_PAGE_SIZE = 20;
 
+    // Destructive buttons ask for a second tap instead of a browser pop-up (works the same on phones).
+    function confirmTap(button, prompt = 'Tap again to confirm') {
+        if (button.dataset.armed === '1') {
+            clearTimeout(button._disarm);
+            delete button.dataset.armed;
+            button.textContent = button.dataset.label;
+            return true;
+        }
+        button.dataset.label = button.textContent;
+        button.dataset.armed = '1';
+        button.textContent = prompt;
+        button._disarm = setTimeout(() => { delete button.dataset.armed; button.textContent = button.dataset.label; }, 4000);
+        return false;
+    }
+    window.VNIT_CONFIRM_TAP = confirmTap;
+
     function readSession() {
         try { return JSON.parse(localStorage.getItem(SESSION_KEY) || 'null'); }
         catch { return null; }
@@ -295,7 +311,7 @@
             } catch (error) { busy(false); setMessage(dashboardMessage, error.message, true); }
         });
         reject.addEventListener('click', async () => {
-            if (!window.confirm('Reject this post and delete its photos? This cannot be undone.')) return;
+            if (!confirmTap(reject, 'Tap again to reject')) return;
             busy(true);
             try {
                 await adminApi('/functions/v1/site-admin', { method: 'POST', body: JSON.stringify({ action: 'reject_photo_submission', submission_id: item.id }) });
@@ -438,7 +454,7 @@
     }
 
     async function deleteOccasion(row, button) {
-        if (!window.confirm(`Delete “${row.title}” and its ${row.gallery_photos?.length || 0} photos? This cannot be undone.`)) return;
+        if (!confirmTap(button, `Tap again to delete ${row.gallery_photos?.length || 0} photos`)) return;
         button.disabled = true;
         try {
             const paths = (row.gallery_photos || []).map(photo => photo.storage_path).filter(Boolean);
@@ -571,7 +587,7 @@
             remove.className = 'gallery-admin-delete';
             remove.textContent = 'Remove';
             remove.addEventListener('click', async () => {
-                if (!window.confirm(`Remove ${row.author_name}’s review of ${names.get(row.restaurant_id) || row.restaurant_id}?`)) return;
+                if (!confirmTap(remove, 'Tap again to remove')) return;
                 remove.disabled = true;
                 try {
                     await adminApi('/functions/v1/site-admin', { method: 'POST', body: JSON.stringify({ action: 'remove_review', review_id: row.id }) });
@@ -602,7 +618,7 @@
     }
 
     async function deletePhoto(row, photo, button) {
-        if (!window.confirm(`Delete this photo from “${row.title}”? This cannot be undone.`)) return;
+        if (!confirmTap(button, 'Tap again to delete')) return;
         button.disabled = true;
         try {
             await adminApi(`/rest/v1/gallery_photos?id=eq.${encodeURIComponent(photo.id)}`, { method: 'DELETE' });
