@@ -7,7 +7,8 @@
     <meta name="description" content="Your interactive guide to navigating campus life and the city at VNIT Nagpur.">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Playfair+Display:wght@400;500&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Lora:wght@500;600&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700&display=swap" rel="stylesheet">
+    <meta name="theme-color" content="#f5f0e6">
 
     <link rel="stylesheet" href="feedback.css">
     <link rel="stylesheet" href="gallery.css?v=15">
@@ -21,32 +22,35 @@
         *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
         html { scroll-behavior: smooth; font-size: 16px; }
         body {
-            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-            background: #f8f7f4;
-            color: #1a1a1a;
+            font-family: var(--font-body);
+            background: var(--bg);
+            color: var(--text);
             -webkit-font-smoothing: antialiased;
             -moz-osx-font-smoothing: grayscale;
             line-height: 1.6;
         }
 
-        /* ── Tokens ── */
+        /* ── Tokens: soft, natural palette (oat, sage, clay) ── */
         :root {
-            --bg:        #f8f7f4;
-            --surface:   #ffffff;
-            --border:    #e8e4de;
-            --border-2:  #d4cfc8;
-            --text:      #1a1a1a;
-            --text-2:    #4a4a4a;
-            --text-3:    #888;
-            --accent:    #2d4a3e;
-            --accent-2:  #3d6b5a;
-            --accent-bg: #eef4f1;
-            --warm:      #7c5c3a;
-            --warm-bg:   #faf5ef;
-            --muted-bg:  #f3f1ed;
-            --radius:    10px;
-            --radius-sm: 6px;
-            --shadow:    0 1px 4px rgba(0,0,0,.06), 0 4px 16px rgba(0,0,0,.05);
+            --bg:        #f5f0e6;
+            --surface:   #fffcf6;
+            --border:    #e6dccb;
+            --border-2:  #d2c5ae;
+            --text:      #2e2a24;
+            --text-2:    #554d42;
+            --text-3:    #776c5d;
+            --accent:    #4d6a48;
+            --accent-2:  #6b8763;
+            --accent-bg: #e9eee0;
+            --warm:      #955a3a;
+            --warm-bg:   #f6e9dd;
+            --muted-bg:  #f2ebdf;
+            --radius:    14px;
+            --radius-sm: 10px;
+            --shadow:    0 1px 2px rgba(80,60,30,.05);
+            --font-body: 'Nunito Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            --font-head: 'Lora', Georgia, 'Times New Roman', serif;
+            --nav-h:     56px;
         }
 
         /* ── Layout ── */
@@ -58,45 +62,129 @@
 
         /* ── Header ── */
         header {
-            padding: 56px 0 40px;
+            padding: 48px 0 28px;
             text-align: center;
-            animation: fadeUp .5s ease both;
         }
         .header-eyebrow {
             display: inline-block;
-            font-size: .7rem;
-            font-weight: 600;
-            letter-spacing: .14em;
+            font-size: .78rem;
+            font-weight: 700;
+            letter-spacing: .12em;
             text-transform: uppercase;
-            color: var(--accent);
-            background: var(--accent-bg);
-            padding: 4px 14px;
-            border-radius: 99px;
-            margin-bottom: 18px;
-            border: 1px solid rgba(45,74,62,.15);
+            color: var(--warm);
+            margin-bottom: 10px;
         }
         h1 {
-            font-family: 'Playfair Display', Georgia, serif;
-            font-size: clamp(1.9rem, 5vw, 2.8rem);
-            font-weight: 500;
-            letter-spacing: -.02em;
+            font-family: var(--font-head);
+            font-size: clamp(2rem, 6vw, 2.7rem);
+            font-weight: 600;
             color: var(--text);
             line-height: 1.15;
-            margin-bottom: 12px;
+            margin-bottom: 10px;
         }
         .subtitle {
-            font-size: .9rem;
-            color: var(--text-3);
-            font-weight: 400;
-            max-width: 380px;
+            font-size: 1rem;
+            color: var(--text-2);
+            max-width: 400px;
             margin: 0 auto;
+        }
+
+        /* ── Start buttons (Salah / Wudhu) ── */
+        .start-links {
+            margin-top: 22px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            max-width: 460px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+        .start-link {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 14px;
+            border-radius: var(--radius);
+            text-decoration: none;
+            text-align: left;
+            font-size: .92rem;
+            font-weight: 700;
+            line-height: 1.25;
+            min-height: 56px;
+            border: 1px solid var(--border);
+            background: var(--surface);
+            color: var(--text);
+            -webkit-tap-highlight-color: transparent;
+        }
+        .start-link small { display: block; font-weight: 400; font-size: .78rem; color: var(--text-3); }
+        .start-link .start-ico {
+            width: 34px; height: 34px; flex: 0 0 34px;
+            border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            background: var(--accent-bg); color: var(--accent);
+        }
+        .start-link.water .start-ico { background: #e4ecee; color: #4f6f78; }
+        .start-link svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+        .start-link:active { background: var(--muted-bg); }
+
+        /* ── Sticky section tabs ── */
+        .section-nav {
+            position: sticky;
+            position: -webkit-sticky;
+            top: 0;
+            z-index: 50;
+            background: var(--bg);
+            border-bottom: 1px solid var(--border);
+            margin: 0 -20px 18px;
+            padding: 0 12px;
+        }
+        .section-nav ul {
+            list-style: none;
+            display: flex;
+            gap: 6px;
+            overflow-x: auto;
+            scrollbar-width: none;
+            padding: 10px 28px 10px 8px;
+            scroll-snap-type: x proximity;
+        }
+        .section-nav ul::-webkit-scrollbar { display: none; }
+        .section-nav li { flex: 0 0 auto; scroll-snap-align: start; }
+        .section-nav::after {
+            content: "";
+            position: absolute;
+            top: 0; right: 0; bottom: 1px;
+            width: 28px;
+            pointer-events: none;
+            background: linear-gradient(to right, rgba(245,240,230,0), var(--bg));
+        }
+        .section-nav a {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            min-height: 36px;
+            padding: 6px 14px;
+            border-radius: 99px;
+            border: 1px solid var(--border);
+            background: var(--surface);
+            color: var(--text-2);
+            font-size: .88rem;
+            font-weight: 600;
+            text-decoration: none;
+            white-space: nowrap;
+            -webkit-tap-highlight-color: transparent;
+            transition: background .2s, color .2s, border-color .2s;
+        }
+        .section-nav a[aria-current="true"] {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: #fffcf6;
         }
 
         /* ── Accordion ── */
         #guide-accordion {
             display: flex;
             flex-direction: column;
-            gap: 10px;
+            gap: 12px;
             padding-bottom: 60px;
         }
 
@@ -106,26 +194,28 @@
             border-radius: var(--radius);
             box-shadow: var(--shadow);
             overflow: hidden;
-            animation: fadeUp .5s ease both;
+            scroll-margin-top: calc(var(--nav-h) + 10px);
         }
-        .accordion-item:nth-child(2) { animation-delay: .07s; }
-        .accordion-item:nth-child(3) { animation-delay: .14s; }
 
         .accordion-button {
             width: 100%;
             display: flex;
             align-items: center;
             justify-content: space-between;
-            padding: 18px 22px;
+            padding: 16px 18px;
+            min-height: 64px;
             background: none;
             border: none;
             cursor: pointer;
             text-align: left;
+            font-family: inherit;
+            color: inherit;
             -webkit-tap-highlight-color: transparent;
             gap: 12px;
             transition: background .2s;
         }
         .accordion-button:hover { background: var(--muted-bg); }
+        .accordion-button.open { background: var(--muted-bg); }
 
         .btn-left {
             display: flex;
@@ -133,9 +223,9 @@
             gap: 12px;
         }
         .btn-icon {
-            width: 34px;
-            height: 34px;
-            border-radius: 8px;
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
             background: var(--accent-bg);
             display: flex;
             align-items: center;
@@ -143,13 +233,22 @@
             flex-shrink: 0;
             color: var(--accent);
         }
-        .btn-icon svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+        .btn-icon svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
         .btn-label {
-            font-size: .95rem;
+            font-family: var(--font-head);
+            font-size: 1.06rem;
             font-weight: 600;
             color: var(--text);
-            letter-spacing: -.01em;
+            line-height: 1.3;
+        }
+        .btn-sub {
+            display: block;
+            font-family: var(--font-body);
+            font-size: .8rem;
+            font-weight: 400;
+            color: var(--text-3);
+            margin-top: 1px;
         }
 
         .chevron {
@@ -170,11 +269,22 @@
         .accordion-content.open {
             grid-template-rows: 1fr;
         }
+        .accordion-content.instant { transition: none; }
+        /* Closed sections take no space: padding and border only when open */
         .accordion-body {
             min-height: 0;
-            padding: 0 22px 22px;
-            border-top: 1px solid var(--border);
+            padding: 0 20px;
+            border-top: 1px solid transparent;
+            visibility: hidden;
+            transition: padding .3s ease, visibility 0s linear .3s;
         }
+        .accordion-content.open > .accordion-body {
+            padding-bottom: 22px;
+            border-top-color: var(--border);
+            visibility: visible;
+            transition: padding .3s ease, visibility 0s;
+        }
+        .accordion-content.instant > .accordion-body { transition: none; }
         .accordion-body > p:first-child {
             padding-top: 16px;
         }
@@ -182,18 +292,17 @@
         /* ── Typography inside accordion ── */
         .accordion-body p,
         .accordion-body li {
-            font-size: .875rem;
+            font-size: .95rem;
             color: var(--text-2);
             line-height: 1.65;
         }
         .accordion-body strong { color: var(--text); font-weight: 600; }
         .accordion-body h3 {
-            font-size: .8rem;
+            font-family: var(--font-head);
+            font-size: 1.02rem;
             font-weight: 600;
-            letter-spacing: .08em;
-            text-transform: uppercase;
-            color: var(--text-3);
-            margin: 20px 0 10px;
+            color: var(--warm);
+            margin: 24px 0 10px;
         }
         .accordion-body h4 {
             font-size: .8rem;
@@ -230,7 +339,7 @@
         }
         .grid-3 {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
             gap: 8px;
             margin-top: 8px;
         }
@@ -266,8 +375,8 @@
             margin-top: 16px;
         }
         .alert.info   { border-color: var(--accent); background: var(--accent-bg); color: var(--accent); }
-        .alert.warm   { border-color: #c4914d; background: var(--warm-bg); color: var(--warm); }
-        .alert.caution { border-color: #b58a3a; background: #fefaed; color: #7a5c20; }
+        .alert.warm   { border-color: #c49a6c; background: var(--warm-bg); color: var(--warm); }
+        .alert.caution { border-color: #c2a066; background: #f8f0dc; color: #6f5524; }
 
         /* ── Steps ── */
         .steps { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
@@ -328,13 +437,13 @@
             color: var(--accent);
             white-space: nowrap;
             text-decoration: none;
-            border: 1px solid rgba(45,74,62,.2);
+            border: 1px solid rgba(77,106,72,.2);
             background: var(--accent-bg);
             padding: 4px 10px;
             border-radius: 99px;
             transition: background .2s;
         }
-        .contact-link:hover { background: #ddeee8; }
+        .contact-link:hover { background: #dde6d2; }
 
         .map-link {
             color: inherit;
@@ -358,8 +467,8 @@
             display: flex;
             align-items: center;
             gap: 10px;
-            min-height: 28px;
-            font-size: .875rem;
+            min-height: 44px;
+            font-size: .95rem;
             color: var(--text-2);
             line-height: 1.45;
         }
@@ -381,8 +490,8 @@
             text-decoration-color: var(--accent);
         }
         .map-icon-link {
-            width: 26px;
-            height: 26px;
+            width: 36px;
+            height: 36px;
             margin-left: auto;
             border: 1px solid var(--border);
             border-radius: 50%;
@@ -390,7 +499,8 @@
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            flex: 0 0 26px;
+            flex: 0 0 36px;
+            background: var(--surface);
             transition: background .2s, border-color .2s;
         }
         .map-icon-link:hover {
@@ -398,8 +508,8 @@
             border-color: var(--accent-2);
         }
         .map-icon-link svg {
-            width: 14px;
-            height: 14px;
+            width: 16px;
+            height: 16px;
             fill: none;
             stroke: currentColor;
             stroke-width: 2;
@@ -415,9 +525,9 @@
         /* ── Legacy Wall ── */
         .search-bar {
             width: 100%;
-            padding: 11px 16px;
-            font-family: 'Inter', sans-serif;
-            font-size: .875rem;
+            padding: 12px 16px;
+            font-family: inherit;
+            font-size: 1rem;
             background: var(--surface);
             border: 1px solid var(--border);
             border-radius: var(--radius-sm);
@@ -436,9 +546,11 @@
             margin-bottom: 16px;
         }
         .filter-chip {
-            font-size: .72rem;
-            font-weight: 500;
-            padding: 4px 12px;
+            font-family: inherit;
+            font-size: .85rem;
+            font-weight: 600;
+            min-height: 36px;
+            padding: 6px 14px;
             border-radius: 99px;
             border: 1px solid var(--border);
             background: var(--muted-bg);
@@ -448,9 +560,9 @@
             white-space: nowrap;
         }
         .filter-chip.active {
-            background: var(--accent-bg);
-            border-color: rgba(45,74,62,.3);
-            color: var(--accent);
+            background: var(--accent);
+            border-color: var(--accent);
+            color: #fffcf6;
         }
 
         .legacy-list { display: flex; flex-direction: column; gap: 10px; }
@@ -473,7 +585,8 @@
             margin-bottom: 10px;
         }
         .lc-name {
-            font-size: .9rem;
+            font-family: var(--font-head);
+            font-size: 1rem;
             font-weight: 600;
             color: var(--text);
         }
@@ -489,7 +602,7 @@
             text-transform: uppercase;
             color: var(--accent);
             background: var(--accent-bg);
-            border: 1px solid rgba(45,74,62,.15);
+            border: 1px solid rgba(77,106,72,.15);
             padding: 3px 9px;
             border-radius: 99px;
             white-space: nowrap;
@@ -622,7 +735,8 @@
             margin-bottom: 8px;
         }
         .advice-title {
-            font-size: .95rem;
+            font-family: var(--font-head);
+            font-size: 1.02rem;
             font-weight: 600;
             color: var(--text);
             line-height: 1.35;
@@ -634,7 +748,7 @@
             text-transform: uppercase;
             color: var(--accent);
             background: var(--accent-bg);
-            border: 1px solid rgba(45,74,62,.15);
+            border: 1px solid rgba(77,106,72,.15);
             padding: 3px 9px;
             border-radius: 99px;
             white-space: nowrap;
@@ -681,9 +795,9 @@
             bottom: 30px;
             left: 50%;
             transform: translateX(-50%) translateY(40px);
-            background: #1a1a1a;
-            color: #ffffff;
-            padding: 9px 18px;
+            background: var(--text);
+            color: #fffcf6;
+            padding: 10px 18px;
             border-radius: 99px;
             font-size: .82rem;
             font-weight: 500;
@@ -740,14 +854,15 @@
         /* ── Back to top ── */
         .back-to-top {
             position: fixed;
-            bottom: 24px;
-            right: 24px;
-            background: var(--text);
+            bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+            right: 18px;
+            background: var(--accent);
+            box-shadow: 0 2px 8px rgba(60,50,30,.18);
             color: #fff;
             border: none;
             border-radius: 50%;
-            width: 42px;
-            height: 42px;
+            width: 46px;
+            height: 46px;
             cursor: pointer;
             opacity: 0;
             pointer-events: none;
@@ -757,15 +872,15 @@
             align-items: center;
             justify-content: center;
         }
-        .back-to-top svg { width: 18px; height: 18px; stroke: #fff; fill: none; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+        .back-to-top svg { width: 18px; height: 18px; stroke: #fffcf6; fill: none; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
         .back-to-top.visible { opacity: 1; pointer-events: auto; }
         .back-to-top:hover { transform: translateY(-3px); }
 
         /* ── Footer ── */
         footer {
             text-align: center;
-            padding: 28px 0 40px;
-            font-size: .78rem;
+            padding: 28px 0 90px;
+            font-size: .85rem;
             color: var(--text-3);
             border-top: 1px solid var(--border);
         }
@@ -776,11 +891,28 @@
             to   { opacity: 1; transform: translateY(0); }
         }
 
+        /* ── Soft details ── */
+        .restaurant-list { gap: 0; }
+        .restaurant-row + .restaurant-row { border-top: 1px dashed var(--border); }
+        .card-label { font-size: .75rem; }
+        .step { font-size: .95rem; }
+        .step-num { min-width: 22px; height: 22px; font-size: .75rem; }
+        .sisters-row, .card, .legacy-card, .advice-card { border-radius: var(--radius-sm); }
+        a:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; }
+        ::selection { background: var(--accent-bg); }
+        @media (prefers-reduced-motion: reduce) {
+            html { scroll-behavior: auto; }
+            .accordion-content, .accordion-body { transition: none !important; }
+        }
+
         /* ── Responsive ── */
         @media (max-width: 480px) {
             header { padding: 40px 0 28px; }
-            .accordion-button { padding: 15px 16px; }
-            .accordion-body   { padding: 0 16px 18px; }
+            .accordion-button { padding: 14px 14px; }
+            .accordion-body   { padding-left: 14px; padding-right: 14px; }
+            .section-nav      { margin: 0 -16px 14px; padding: 0 8px; }
+            .start-links      { grid-template-columns: 1fr; gap: 8px; }
+            .wrapper          { padding: 0 16px; }
             .grid-2, .grid-3  { grid-template-columns: 1fr; }
             .sisters-row      { flex-direction: column; align-items: flex-start; gap: 8px; }
         }
@@ -797,47 +929,40 @@
         <header>
             <div class="header-eyebrow">VNIT Nagpur</div>
             <h1>Freshmen Guide</h1>
-            <p class="subtitle">Everything you need to navigate campus life and the city — in one place.</p>
-            <div style="margin-top:18px; display:flex; justify-content:center; gap:10px; flex-wrap:wrap;">
-                <a href="salah.html" style="display:inline-flex; align-items:center; gap:8px; background:var(--accent); color:#ffffff; font-size:.84rem; font-weight:600; padding:9px 18px; border-radius:99px; text-decoration:none; box-shadow:0 2px 8px rgba(45,74,62,.2); transition:transform .2s, background .2s;">
-                    <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
-                    <span>Learn Prayer (Salah by Heart) &rarr;</span>
+            <p class="subtitle">Everything you need to settle into campus life and the city, in one place.</p>
+            <div class="start-links">
+                <a class="start-link" href="salah.html">
+                    <span class="start-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg></span>
+                    <span>Learn Salah<small>Step by step, with a quiz</small></span>
                 </a>
-                <a href="wudhu-ghusl.html" style="display:inline-flex; align-items:center; gap:8px; background:var(--accent-bg); color:var(--accent); border:1px solid rgba(45,74,62,.2); font-size:.84rem; font-weight:600; padding:9px 18px; border-radius:99px; text-decoration:none;">
-                    <span>Learn Wudhu &amp; Ghusl &rarr;</span>
+                <a class="start-link water" href="wudhu-ghusl.html">
+                    <span class="start-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11Z"/></svg></span>
+                    <span>Wudhu &amp; Ghusl<small>A plain-language guide</small></span>
                 </a>
             </div>
         </header>
 
-        <div id="guide-accordion">
+        <nav class="section-nav" aria-label="Jump to a section">
+            <ul>
+                <li><a href="#prayers" data-section="prayers">Prayer</a></li>
+                <li><a href="#getting-around" data-section="getting-around">Travel</a></li>
+                <li><a href="#food-scene" data-section="food-scene">Food</a></li>
+                <li><a href="#personal-advice" data-section="personal-advice">Advice</a></li>
+                <li><a href="#legacy" data-section="legacy">Seniors</a></li>
+                <li><a href="#gallery-content" data-section="gallery-content">Gallery</a></li>
+            </ul>
+        </nav>
 
-            <!-- ── Campus Gallery ── -->
-            <div class="accordion-item gallery-accordion-item">
-                <button class="accordion-button" data-target="gallery-content" aria-controls="gallery-content" aria-expanded="false">
-                    <div class="btn-left">
-                        <div class="btn-icon">
-                            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9" r="1.5"/><path d="m3 17 5-5 4 4 3-3 6 6"/></svg>
-                        </div>
-                        <span class="btn-label">Gallery</span>
-                    </div>
-                    <div class="chevron"><svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></div>
-                </button>
-                <div id="gallery-content" class="accordion-content">
-                    <div class="accordion-body gallery-body">
-                        <div class="gallery-filters" role="group" aria-label="Filter gallery by year"></div>
-                        <div class="gallery-occasions"></div>
-                    </div>
-                </div>
-            </div>
+        <div id="guide-accordion">
 
             <!-- ── Friday Prayers ── -->
             <div class="accordion-item">
-                <button class="accordion-button" data-target="prayers">
+                <button class="accordion-button" data-target="prayers" aria-controls="prayers" aria-expanded="false">
                     <div class="btn-left">
                         <div class="btn-icon">
                             <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
                         </div>
-                        <span class="btn-label">Friday Prayers (Jum'ah) &amp; Salah Guide</span>
+                        <span class="btn-label"><span>Friday Prayers &amp; Salah</span><span class="btn-sub">Where to pray, sisters' arrangements</span></span>
                     </div>
                     <div class="chevron">
                         <svg viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
@@ -879,7 +1004,7 @@
                             </div>
                         </div>
                         <!-- Salah by Heart Interactive App -->
-                        <div class="card" style="margin-top:16px; background:var(--accent-bg); border:1px solid rgba(45,74,62,.2);">
+                        <div class="card" style="margin-top:16px; background:var(--accent-bg); border:1px solid rgba(77,106,72,.2);">
                             <div class="card-label accent">Interactive Guide</div>
                             <h4 style="font-size:.95rem; font-weight:600; color:var(--text); margin:4px 0 6px;">Salah by Heart</h4>
                             <p style="font-size:.85rem; color:var(--text-2); margin-bottom:12px;">Step-by-step interactive tool to learn, memorise, and quiz the conditions, arkān, wājibāt, and recitations of prayer.</p>
@@ -887,7 +1012,7 @@
                                 <span>Open Salah by Heart &rarr;</span>
                             </a>
                         </div>
-                        <div class="card" style="margin-top:8px; background:var(--accent-bg); border:1px solid rgba(45,74,62,.2);">
+                        <div class="card" style="margin-top:8px; background:var(--accent-bg); border:1px solid rgba(77,106,72,.2);">
                             <div class="card-label accent">Interactive Guide</div>
                             <h4 style="font-size:.95rem; font-weight:600; color:var(--text); margin:4px 0 6px;">Wudhu &amp; Ghusl</h4>
                             <p style="font-size:.85rem; color:var(--text-2); margin-bottom:12px;">A plain-language guide to purification, with step-by-step learning, recall cards, and a short quiz.</p>
@@ -901,12 +1026,12 @@
 
             <!-- ── Getting Around ── -->
             <div class="accordion-item">
-                <button class="accordion-button" data-target="getting-around">
+                <button class="accordion-button" data-target="getting-around" aria-controls="getting-around" aria-expanded="false">
                     <div class="btn-left">
                         <div class="btn-icon">
                             <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
                         </div>
-                        <span class="btn-label">Getting Around</span>
+                        <span class="btn-label"><span>Getting Around</span><span class="btn-sub">Metro and cab routes from campus</span></span>
                     </div>
                     <div class="chevron">
                         <svg viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
@@ -944,12 +1069,12 @@
 
             <!-- ── Food Scene ── -->
             <div class="accordion-item">
-                <button class="accordion-button" data-target="food-scene">
+                <button class="accordion-button" data-target="food-scene" aria-controls="food-scene" aria-expanded="false">
                     <div class="btn-left">
                         <div class="btn-icon">
                             <svg viewBox="0 0 24 24"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/></svg>
                         </div>
-                        <span class="btn-label">Food Scene</span>
+                        <span class="btn-label"><span>Food Scene</span><span class="btn-sub">Biryani, shawarma, delivery and more</span></span>
                     </div>
                     <div class="chevron">
                         <svg viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
@@ -1111,13 +1236,13 @@
             </div>
 
             <!-- ── Personal Advice Guide ── -->
-            <div class="accordion-item" style="animation-delay:.18s">
-                <button class="accordion-button" data-target="personal-advice">
+            <div class="accordion-item">
+                <button class="accordion-button" data-target="personal-advice" aria-controls="personal-advice" aria-expanded="false">
                     <div class="btn-left">
                         <div class="btn-icon">
                             <svg viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
                         </div>
-                        <span class="btn-label">Personal Advice &amp; Curated Wisdom</span>
+                        <span class="btn-label"><span>Personal Advice</span><span class="btn-sub">Quotes, lectures and book notes</span></span>
                     </div>
                     <div class="chevron">
                         <svg viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
@@ -1134,13 +1259,13 @@
             </div>
 
             <!-- ── Senior Legacy Wall ── -->
-            <div class="accordion-item" style="animation-delay:.21s">
-                <button class="accordion-button" data-target="legacy">
+            <div class="accordion-item">
+                <button class="accordion-button" data-target="legacy" aria-controls="legacy" aria-expanded="false">
                     <div class="btn-left">
                         <div class="btn-icon">
                             <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
                         </div>
-                        <span class="btn-label">Senior Legacy Wall</span>
+                        <span class="btn-label"><span>Senior Legacy Wall</span><span class="btn-sub">Advice from seniors, by branch</span></span>
                     </div>
                     <div class="chevron">
                         <svg viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
@@ -1168,6 +1293,25 @@
                             </div><!-- /legacy-list -->
                             <div class="no-results" id="noResults">No results found.</div>
                         </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ── Campus Gallery ── -->
+            <div class="accordion-item gallery-accordion-item">
+                <button class="accordion-button" data-target="gallery-content" aria-controls="gallery-content" aria-expanded="false">
+                    <div class="btn-left">
+                        <div class="btn-icon">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9" r="1.5"/><path d="m3 17 5-5 4 4 3-3 6 6"/></svg>
+                        </div>
+                        <span class="btn-label"><span>Gallery</span><span class="btn-sub">Photos from events and campus life</span></span>
+                    </div>
+                    <div class="chevron"><svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></div>
+                </button>
+                <div id="gallery-content" class="accordion-content">
+                    <div class="accordion-body gallery-body">
+                        <div class="gallery-filters" role="group" aria-label="Filter gallery by year"></div>
+                        <div class="gallery-occasions"></div>
                     </div>
                 </div>
             </div>
@@ -1310,28 +1454,74 @@
             const accordion    = document.getElementById('guide-accordion');
             const backToTopBtn = document.getElementById('backToTop');
 
+            // GitHub Pages sends the file's publish time, so this shows when the guide last changed
             document.getElementById('lastUpdated').textContent =
-                new Date().toLocaleDateString('en-IN', { year: 'numeric', month: 'long', day: 'numeric' });
+                new Date(document.lastModified).toLocaleDateString('en-IN', { year: 'numeric', month: 'long', day: 'numeric' });
 
             // Accordion
             accordion.addEventListener('click', function (e) {
                 if (e.target.closest('.lc-toggle') || e.target.closest('.filter-chip') || e.target.closest('.search-bar') || e.target.closest('.lc-share-btn') || e.target.closest('.advice-btn')) return;
                 const btn = e.target.closest('.accordion-button');
                 if (!btn) return;
-
                 const targetId = btn.getAttribute('data-target');
-                const content  = document.getElementById(targetId);
-                const isOpen   = content.classList.contains('open');
-
-                accordion.querySelectorAll('.accordion-content.open').forEach(c => c.classList.remove('open'));
-                accordion.querySelectorAll('.accordion-button.open').forEach(b => { b.classList.remove('open'); b.setAttribute('aria-expanded', 'false'); });
-
-                if (!isOpen) {
-                    content.classList.add('open');
-                    btn.classList.add('open');
-                    btn.setAttribute('aria-expanded', 'true');
-                }
+                const isOpen = document.getElementById(targetId).classList.contains('open');
+                if (isOpen) closeAllSections(false);
+                else openSection(targetId, true);
             });
+
+            // ── Section tabs: open a section and bring it to the top ──
+            const navLinks = document.querySelectorAll('.section-nav a[data-section]');
+            const navList = document.querySelector('.section-nav ul');
+
+            function setActiveTab(id) {
+                navLinks.forEach(a => {
+                    const on = a.dataset.section === id;
+                    a.setAttribute('aria-current', on ? 'true' : 'false');
+                    if (on && navList) {
+                        const left = a.offsetLeft - (navList.clientWidth - a.offsetWidth) / 2;
+                        navList.scrollTo({ left: Math.max(0, left), behavior: 'smooth' });
+                    }
+                });
+            }
+
+            function closeAllSections(instant) {
+                accordion.querySelectorAll('.accordion-content.open').forEach(c => {
+                    if (instant) c.classList.add('instant');
+                    c.classList.remove('open');
+                    if (instant) { void c.offsetHeight; c.classList.remove('instant'); }
+                });
+                accordion.querySelectorAll('.accordion-button.open').forEach(b => { b.classList.remove('open'); b.setAttribute('aria-expanded', 'false'); });
+                setActiveTab(null);
+            }
+
+            // Sections above the one being opened close instantly, so the page doesn't jump around
+            function openSection(id, scroll) {
+                const content = document.getElementById(id);
+                if (!content) return;
+                const btn = accordion.querySelector(`.accordion-button[data-target="${id}"]`);
+                closeAllSections(true);
+                // Open at full height straight away, so the page is tall enough to scroll to it
+                content.classList.add('instant');
+                content.classList.add('open');
+                void content.offsetHeight;
+                content.classList.remove('instant');
+                if (btn) { btn.classList.add('open'); btn.setAttribute('aria-expanded', 'true'); }
+                setActiveTab(id);
+                if (scroll) {
+                    const item = content.closest('.accordion-item');
+                    const navH = document.querySelector('.section-nav')?.offsetHeight || 0;
+                    const top = item.getBoundingClientRect().top + window.scrollY - navH - 10;
+                    window.scrollTo({ top, behavior: 'smooth' });
+                }
+            }
+            window.openGuideSection = openSection;
+
+            navLinks.forEach(a => a.addEventListener('click', function (e) {
+                e.preventDefault();
+                const id = a.dataset.section;
+                openSection(id, true);
+                history.replaceState(null, '', '#' + id);
+            }));
 
             // ── Dynamic Legacy Rendering (Upgraded UX) ──
             const listEl = document.getElementById('legacyList');
@@ -1698,12 +1888,8 @@
                     const el = document.getElementById(targetHash);
                     if (el) {
                         const parentAccordion = el.closest('.accordion-content');
-                        if (parentAccordion) {
-                            parentAccordion.classList.add('open');
-                            const btn = parentAccordion.previousElementSibling;
-                            if (btn) btn.classList.add('open');
-                        }
-                        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        if (parentAccordion) openSection(parentAccordion.id, parentAccordion === el);
+                        if (parentAccordion !== el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
                     }
                 }, 300);
             }
