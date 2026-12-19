@@ -3,7 +3,7 @@
 
     const API = 'https://oaunntiahjrmgafejdgb.supabase.co';
     const PUBLIC_KEY = 'sb_publishable_aYohxN8uYvNW-SJOqOcDcA_cYKCp0gf';
-    const OWNER_EMAIL = 'samehnadeem7@gmail.com';
+    const OWNER_EMAIL = 'faarigh@gmail.com';
     const BUCKET = 'campus-gallery';
     const SESSION_KEY = 'vnit-site-admin-session';
     const GALLERY_QUERY = '/rest/v1/gallery_occasions?select=id,title,event_date,tag,description,gallery_photos(id,storage_path,source_url,alt_text,label,caption,credit,sort_order)&order=event_date.desc';

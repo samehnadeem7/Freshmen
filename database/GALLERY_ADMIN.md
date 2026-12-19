@@ -1,6 +1,6 @@
 # Site administration
 
-The footer **Admin login** controls gallery content, admin accounts, and restaurant review removal. The owner account is `samehnadeem7@gmail.com`. Passwords are stored as hashes by Supabase Auth, never in static files or gallery tables. The former gallery invitation route has been retired.
+The footer **Admin login** controls gallery content, admin accounts, and restaurant review removal. The owner account is `faarigh@gmail.com`. Passwords are stored as hashes by Supabase Auth, never in static files or gallery tables. The former gallery invitation route has been retired.
 
 ## Accounts
 

@@ -9,7 +9,7 @@ function serverKey(): string {
 // New secret keys (sb_...) go only in the apikey header; legacy JWT keys also go in Authorization.
 const authHeaders = (key: string): Record<string, string> =>
   key.startsWith('sb_') ? { apikey: key } : { apikey: key, Authorization: `Bearer ${key}` };
-const OWNER_EMAIL = 'samehnadeem7@gmail.com'
+const OWNER_EMAIL = 'faarigh@gmail.com'
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const cors = {
