@@ -99,5 +99,129 @@ Deno.serve(async (request) => {
     return reply(200, { requests: await result.json() })
   }
 
+  // ── Community photo submissions ──
+  // Pending photos live in the private 'gallery-submissions' bucket. Approving copies the
+  // chosen photos into the public 'campus-gallery' bucket and adds them to an occasion.
+  const PENDING_BUCKET = 'gallery-submissions'
+  const GALLERY_BUCKET = 'campus-gallery'
+  const store = (path: string) => path.split('/').map(encodeURIComponent).join('/')
+  const dbGet = async (path: string) => {
+    const result = await fetch(`${url}${path}`, { headers }).catch(() => null)
+    if (!result?.ok) throw new Error('lookup failed')
+    return await result.json()
+  }
+
+  if (input.action === 'list_photo_submissions') {
+    let rows
+    try {
+      rows = await dbGet('/rest/v1/gallery_submissions?status=eq.pending&select=id,occasion_id,suggested_event,submitter_name,caption,photo_paths,created_at&order=created_at.asc&limit=50')
+    } catch { return reply(502, { error: 'Could not load photo submissions.' }) }
+    const paths = rows.flatMap((row: { photo_paths: string[] }) => row.photo_paths)
+    const signed = new Map<string, string>()
+    if (paths.length) {
+      const result = await fetch(`${url}/storage/v1/object/sign/${PENDING_BUCKET}`, {
+        method: 'POST', headers, body: JSON.stringify({ paths, expiresIn: 3600 }),
+      }).catch(() => null)
+      if (result?.ok) {
+        for (const item of await result.json()) {
+          if (item.signedURL) signed.set(item.path, `${url}/storage/v1${item.signedURL}`)
+        }
+      }
+    }
+    return reply(200, {
+      submissions: rows.map((row: { photo_paths: string[] }) => ({
+        ...row, photos: row.photo_paths.map(path => ({ path, url: signed.get(path) || null })),
+      })),
+    })
+  }
+
+  if (input.action === 'approve_photo_submission' || input.action === 'reject_photo_submission') {
+    const submissionId = String(input.submission_id || '')
+    if (!UUID.test(submissionId)) return reply(400, { error: 'Invalid submission.' })
+    let rows
+    try { rows = await dbGet(`/rest/v1/gallery_submissions?id=eq.${submissionId}&status=eq.pending&select=id,photo_paths,submitter_name,caption`) }
+    catch { return reply(502, { error: 'Could not find the submission.' }) }
+    if (!rows.length) return reply(404, { error: 'This submission was already reviewed.' })
+    const submission = rows[0]
+    const reviewer = String(user.email || 'admin')
+    const removePending = async () => {
+      if (!submission.photo_paths.length) return
+      const cleanup = await fetch(`${url}/storage/v1/object/${PENDING_BUCKET}`, {
+        method: 'DELETE', headers, body: JSON.stringify({ prefixes: submission.photo_paths }),
+      }).catch(() => null)
+      if (!cleanup?.ok) console.error('Pending photo cleanup failed:', submissionId)
+    }
+
+    if (input.action === 'reject_photo_submission') {
+      const marked = await fetch(`${url}/rest/v1/gallery_submissions?id=eq.${submissionId}&status=eq.pending`, {
+        method: 'PATCH', headers: { ...headers, Prefer: 'return=representation' },
+        body: JSON.stringify({ status: 'rejected', photo_paths: [], reviewed_by: reviewer, reviewed_at: new Date().toISOString() }),
+      }).catch(() => null)
+      if (!marked?.ok) return reply(502, { error: 'Could not reject the submission.' })
+      if (!(await marked.json()).length) return reply(404, { error: 'This submission was already reviewed.' })
+      await removePending()
+      return reply(200, { ok: true })
+    }
+
+    const occasionId = String(input.occasion_id || '')
+    if (!UUID.test(occasionId)) return reply(400, { error: 'Choose the gallery section for these photos.' })
+    const keep = Array.isArray(input.keep) ? input.keep.map(String) : submission.photo_paths
+    const chosen = submission.photo_paths.filter((path: string) => keep.includes(path))
+    if (!chosen.length) return reply(400, { error: 'Select at least one photo to approve, or reject the set.' })
+    const label = String(input.label ?? submission.caption ?? '').trim().slice(0, 100)
+    const credit = submission.submitter_name ? `Shared by ${submission.submitter_name}` : 'Shared by a visitor'
+    let occasion, existing
+    try {
+      occasion = await dbGet(`/rest/v1/gallery_occasions?id=eq.${occasionId}&select=id,title`)
+      existing = await dbGet(`/rest/v1/gallery_photos?occasion_id=eq.${occasionId}&select=sort_order&order=sort_order.desc&limit=1`)
+    } catch { return reply(502, { error: 'Could not reach the gallery.' }) }
+    if (!occasion.length) return reply(404, { error: 'That gallery section no longer exists.' })
+    let order = (existing[0]?.sort_order ?? -1) + 1
+
+    const copied: string[] = []
+    const photoRows: Record<string, unknown>[] = []
+    const rollback = async () => {
+      if (copied.length) await fetch(`${url}/storage/v1/object/${GALLERY_BUCKET}`, {
+        method: 'DELETE', headers, body: JSON.stringify({ prefixes: copied }),
+      }).catch(() => null)
+    }
+    for (const path of chosen) {
+      const download = await fetch(`${url}/storage/v1/object/${PENDING_BUCKET}/${store(path)}`, {
+        headers: { apikey: key, Authorization: `Bearer ${key}` },
+      }).catch(() => null)
+      if (!download?.ok) { await rollback(); return reply(502, { error: 'Could not read a submitted photo.' }) }
+      const target = `${occasionId}/${crypto.randomUUID()}.jpg`
+      const upload = await fetch(`${url}/storage/v1/object/${GALLERY_BUCKET}/${store(target)}`, {
+        method: 'POST',
+        headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'image/jpeg', 'Cache-Control': 'max-age=31536000' },
+        body: await download.arrayBuffer(),
+      }).catch(() => null)
+      if (!upload?.ok) { await rollback(); return reply(502, { error: 'Could not publish a photo.' }) }
+      copied.push(target)
+      photoRows.push({
+        occasion_id: occasionId, storage_path: target, sort_order: order++,
+        alt_text: label || occasion[0].title, label, caption: credit,
+      })
+    }
+    const inserted = await fetch(`${url}/rest/v1/gallery_photos`, {
+      method: 'POST', headers: { ...headers, Prefer: 'return=representation' }, body: JSON.stringify(photoRows),
+    }).catch(() => null)
+    if (!inserted?.ok) { await rollback(); return reply(502, { error: 'Could not add the photos to the gallery.' }) }
+    const insertedRows = await inserted.json()
+    // Only one reviewer can approve a set; a second, simultaneous approval is undone.
+    const marked = await fetch(`${url}/rest/v1/gallery_submissions?id=eq.${submissionId}&status=eq.pending`, {
+      method: 'PATCH', headers: { ...headers, Prefer: 'return=representation' },
+      body: JSON.stringify({ status: 'approved', occasion_id: occasionId, photo_paths: [], reviewed_by: reviewer, reviewed_at: new Date().toISOString() }),
+    }).catch(() => null)
+    if (!marked?.ok || !(await marked.json()).length) {
+      const ids = insertedRows.map((row: { id: string }) => row.id).join(',')
+      await fetch(`${url}/rest/v1/gallery_photos?id=in.(${ids})`, { method: 'DELETE', headers }).catch(() => null)
+      await rollback()
+      return reply(409, { error: 'This submission was already reviewed.' })
+    }
+    await removePending()
+    return reply(200, { ok: true, added: insertedRows.length })
+  }
+
   return reply(400, { error: 'Unknown admin action.' })
 })

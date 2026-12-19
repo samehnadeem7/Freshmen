@@ -136,7 +136,168 @@
         currentRows = await adminApi('/rest/v1/gallery_occasions?select=id,title,event_date,tag,gallery_photos(id,storage_path,source_url,alt_text,label,caption,sort_order)&order=event_date.desc', { method: 'GET' });
         renderOccasionOptions();
         renderOccasions();
-        await Promise.all([loadReviewRestaurants(), loadRestaurantRequests()]);
+        await Promise.all([loadReviewRestaurants(), loadRestaurantRequests(), loadSubmissions()]);
+    }
+
+    // ── Photo submissions from visitors ──
+    async function loadSubmissions() {
+        const list = document.getElementById('admin-sub-list');
+        const count = document.getElementById('admin-sub-count');
+        if (!list) return;
+        list.textContent = 'Loading photo submissions…';
+        try {
+            const result = await adminApi('/functions/v1/site-admin', { method: 'POST', body: JSON.stringify({ action: 'list_photo_submissions' }) });
+            renderSubmissions(Array.isArray(result?.submissions) ? result.submissions : []);
+        } catch (error) {
+            list.replaceChildren();
+            const message = document.createElement('p');
+            message.className = 'gallery-admin-hint';
+            message.textContent = error.message;
+            list.append(message);
+            count.textContent = '';
+        }
+    }
+
+    function renderSubmissions(items) {
+        const list = document.getElementById('admin-sub-list');
+        const count = document.getElementById('admin-sub-count');
+        count.textContent = items.length ? `${items.length} waiting` : 'none waiting';
+        count.classList.toggle('has-pending', items.length > 0);
+        list.replaceChildren();
+        if (!items.length) {
+            const empty = document.createElement('p');
+            empty.className = 'gallery-admin-hint';
+            empty.textContent = 'No photos waiting for review.';
+            list.append(empty);
+            return;
+        }
+        for (const item of items) list.append(makeSubmission(item));
+    }
+
+    function makeSubmission(item) {
+        const card = document.createElement('article');
+        card.className = 'admin-sub';
+        const meta = document.createElement('div');
+        meta.className = 'admin-sub-meta';
+        const who = document.createElement('strong');
+        who.textContent = item.submitter_name || 'Anonymous';
+        const occasion = currentRows.find(row => row.id === item.occasion_id);
+        const where = item.occasion_id ? (occasion ? occasion.title : 'a section that was since deleted') : `new event: “${item.suggested_event}”`;
+        meta.append(who, document.createTextNode(` · ${item.photos.length} photo${item.photos.length === 1 ? '' : 's'} · for ${where} · ${new Date(item.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}`));
+        card.append(meta);
+        if (item.caption) {
+            const caption = document.createElement('p');
+            caption.className = 'admin-sub-caption';
+            caption.textContent = `“${item.caption}”`;
+            card.append(caption);
+        }
+
+        const grid = document.createElement('div');
+        grid.className = 'admin-sub-photos';
+        for (const photo of item.photos) {
+            const tile = document.createElement('label');
+            tile.className = 'admin-sub-photo';
+            const tick = document.createElement('input');
+            tick.type = 'checkbox';
+            tick.checked = true;
+            tick.value = photo.path;
+            tick.setAttribute('aria-label', 'Include this photo');
+            tile.append(tick);
+            if (photo.url) {
+                const image = document.createElement('img');
+                image.src = photo.url;
+                image.alt = 'Submitted photo';
+                image.loading = 'lazy';
+                const open = document.createElement('a');
+                open.href = photo.url; open.target = '_blank'; open.rel = 'noopener noreferrer'; open.textContent = 'View';
+                tile.append(image, open);
+            }
+            grid.append(tile);
+        }
+        card.append(grid);
+
+        const fields = document.createElement('div');
+        fields.className = 'gallery-admin-fields';
+        const sectionLabel = document.createElement('label');
+        sectionLabel.textContent = 'Add to gallery section';
+        const select = document.createElement('select');
+        for (const row of currentRows) select.append(new Option(`${row.title} · ${row.event_date.slice(0, 4)}`, row.id));
+        select.append(new Option('＋ Create a new section…', '__new__'));
+        select.value = occasion ? occasion.id : '__new__';
+        sectionLabel.append(select);
+        const nameLabel = document.createElement('label');
+        nameLabel.textContent = 'Photo label';
+        const label = document.createElement('input');
+        label.type = 'text'; label.maxLength = 100; label.value = item.caption || ''; label.placeholder = 'Optional';
+        nameLabel.append(label);
+        fields.append(sectionLabel, nameLabel);
+
+        const newSection = document.createElement('div');
+        newSection.className = 'gallery-admin-fields';
+        const titleLabel = document.createElement('label');
+        titleLabel.textContent = 'New section heading';
+        const title = document.createElement('input');
+        title.type = 'text'; title.maxLength = 100; title.value = item.suggested_event || '';
+        titleLabel.append(title);
+        const dateLabel = document.createElement('label');
+        dateLabel.textContent = 'Month';
+        const month = document.createElement('input');
+        month.type = 'month'; month.value = new Date(item.created_at).toISOString().slice(0, 7);
+        dateLabel.append(month);
+        const groupLabel = document.createElement('label');
+        groupLabel.textContent = 'Filter group';
+        const group = document.createElement('input');
+        group.type = 'text'; group.maxLength = 40; group.value = 'Campus Life';
+        groupLabel.append(group);
+        newSection.append(titleLabel, dateLabel, groupLabel);
+        const syncNew = () => { newSection.hidden = select.value !== '__new__'; };
+        select.addEventListener('change', syncNew);
+        syncNew();
+        card.append(fields, newSection);
+
+        const actions = document.createElement('div');
+        actions.className = 'admin-sub-actions';
+        const approve = document.createElement('button');
+        approve.type = 'button'; approve.className = 'gallery-admin-primary'; approve.textContent = 'Approve';
+        const reject = document.createElement('button');
+        reject.type = 'button'; reject.className = 'gallery-admin-delete'; reject.textContent = 'Reject';
+        actions.append(approve, reject);
+        card.append(actions);
+
+        const busy = on => { approve.disabled = on; reject.disabled = on; };
+        approve.addEventListener('click', async () => {
+            const keep = [...grid.querySelectorAll('input:checked')].map(input => input.value);
+            if (!keep.length) return setMessage(dashboardMessage, 'Tick at least one photo to approve, or reject the set.', true);
+            busy(true);
+            try {
+                let occasionId = select.value;
+                if (occasionId === '__new__') {
+                    if (!title.value.trim() || !month.value) throw new Error('Enter a heading and month for the new section.');
+                    const created = await adminApi('/rest/v1/gallery_occasions', {
+                        method: 'POST', headers: { Prefer: 'return=representation' },
+                        body: JSON.stringify({ title: title.value.trim(), event_date: month.value, tag: group.value.trim() || 'Campus Life' }),
+                    });
+                    occasionId = created[0].id;
+                }
+                const result = await adminApi('/functions/v1/site-admin', {
+                    method: 'POST',
+                    body: JSON.stringify({ action: 'approve_photo_submission', submission_id: item.id, occasion_id: occasionId, keep, label: label.value.trim() }),
+                });
+                await refreshGallery();
+                await loadSubmissions();
+                setMessage(dashboardMessage, `${result.added} photo${result.added === 1 ? '' : 's'} added to the gallery.`);
+            } catch (error) { busy(false); setMessage(dashboardMessage, error.message, true); }
+        });
+        reject.addEventListener('click', async () => {
+            if (!window.confirm('Reject and delete these photos? This cannot be undone.')) return;
+            busy(true);
+            try {
+                await adminApi('/functions/v1/site-admin', { method: 'POST', body: JSON.stringify({ action: 'reject_photo_submission', submission_id: item.id }) });
+                await loadSubmissions();
+                setMessage(dashboardMessage, 'Submission rejected and deleted.');
+            } catch (error) { busy(false); setMessage(dashboardMessage, error.message, true); }
+        });
+        return card;
     }
 
     function renderOccasionOptions() {
@@ -564,6 +725,9 @@
         if (!exists) { const option = document.createElement('option'); option.value = value; option.textContent = value; tagSelect.insertBefore(option, tagSelect.lastElementChild); }
         tagSelect.value = value; document.getElementById('gallery-admin-new-group').hidden = true; input.value = '';
     });
+
+    // Lets the Personal Advice editor on the page use the signed-in admin session.
+    window.VNIT_ADMIN = { adminApi, isSignedIn: () => Boolean(currentUser) };
 
     checkSavedSession();
     hydratePublicGallery();

@@ -15,7 +15,8 @@
     <script src="feedback.js?v=2" defer></script>
     <script src="gallery-data.js?v=2" defer></script>
     <script src="gallery.js?v=7" defer></script>
-    <script src="gallery-admin.js?v=8" defer></script>
+    <script src="gallery-admin.js?v=9" defer></script>
+    <script src="gallery-submit.js?v=1" defer></script>
 
     <style>
         /* ── Reset & Base ── */
@@ -727,6 +728,7 @@
             transition: border-color .2s;
         }
         .advice-card:hover { border-color: var(--border-2); }
+        .advice-empty { text-align: center; padding: 24px 16px; color: var(--text-3); font-size: .95rem; }
         .advice-top {
             display: flex;
             align-items: flex-start;
@@ -1353,6 +1355,11 @@
                         </div>
                         <button class="gallery-admin-primary" type="submit">Add admin</button>
                     </form>
+                    <details class="gallery-admin-section" id="admin-photo-submissions" open>
+                        <summary>Photo submissions <span class="gallery-admin-section-count" id="admin-sub-count"></span></summary>
+                        <p class="gallery-admin-hint">Photos shared by visitors wait here. Untick any you don't want, choose the gallery section, then approve. Rejected photos are deleted.</p>
+                        <div id="admin-sub-list" class="admin-sub-list"></div>
+                    </details>
                     <details class="gallery-admin-section" id="admin-occasions" open>
                         <summary>Occasions <span class="gallery-admin-section-count" id="gallery-admin-occasion-count"></span></summary>
                         <form class="gallery-admin-form" id="gallery-add-occasion">
@@ -1729,157 +1736,155 @@
                 });
             });
 
-            // ── Personal Advice Guide Engine ──
+            // ── Personal Advice: stored in the database so every visitor sees it ──
+            // Entries are inserted with textContent only, so quotes or < > in them can't break the page.
+            const ADVICE_API = 'https://bsaxkggwofrzjroqxezp.supabase.co';
+            const ADVICE_KEY = 'sb_publishable_y_PLu8Q7L-J10H4-wdrJ9g_xi6XnVQF';
             const adviceListEl = document.getElementById('adviceList');
             const adminAdviceListEl = document.getElementById('admin-advice-list');
             const adminAdviceCountEl = document.getElementById('admin-advice-count');
             const adviceForm = document.getElementById('admin-add-advice-form');
+            const bundledAdvice = (typeof initialPersonalAdvice !== 'undefined' && Array.isArray(initialPersonalAdvice)) ? initialPersonalAdvice : [];
+            let adviceItems = bundledAdvice;
 
-            function getPersonalAdvice() {
-                const base = (typeof initialPersonalAdvice !== 'undefined') ? initialPersonalAdvice : [];
-                let custom = [];
-                try {
-                    custom = JSON.parse(localStorage.getItem('vnit_custom_advice') || '[]');
-                } catch(e) { custom = []; }
-                return [...custom, ...base];
+            function safeLink(value) {
+                try { const link = new URL(value); return link.protocol === 'https:' ? link.href : ''; }
+                catch { return ''; }
+            }
+            function make(tag, className, text) {
+                const node = document.createElement(tag);
+                if (className) node.className = className;
+                if (text !== undefined) node.textContent = text;
+                return node;
             }
 
-            function saveCustomAdvice(list) {
+            async function loadPersonalAdvice() {
                 try {
-                    localStorage.setItem('vnit_custom_advice', JSON.stringify(list));
-                } catch(e) {}
+                    const response = await fetch(`${ADVICE_API}/rest/v1/personal_advice?select=id,title,category,quote,details,url,created_at&order=created_at.desc`, { headers: { apikey: ADVICE_KEY } });
+                    if (response.ok) {
+                        const rows = await response.json();
+                        if (Array.isArray(rows)) adviceItems = [...rows, ...bundledAdvice];
+                    }
+                } catch { /* Offline: show whatever is bundled with the page. */ }
+                renderPersonalAdvice();
+                const hash = window.location.hash.slice(1);
+                if (hash.startsWith('advice-') && document.getElementById(hash)) {
+                    openGuideSection('personal-advice', false);
+                    document.getElementById(hash).scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }
             }
 
             function renderPersonalAdvice() {
                 if (!adviceListEl) return;
-                const items = getPersonalAdvice();
-                adviceListEl.innerHTML = '';
-
-                if (items.length === 0) {
-                    adviceListEl.innerHTML = '<p class="advice-empty" style="text-align:center; padding:24px 16px; color:var(--text-3); font-size:0.875rem;">No advice entries added yet. Log into Admin at the bottom of the page to add quotes, articles, or lecture links.</p>';
+                adviceListEl.replaceChildren();
+                if (!adviceItems.length) {
+                    adviceListEl.append(make('p', 'advice-empty', 'Advice from seniors and teachers will appear here soon.'));
+                    renderAdminAdviceList();
                     return;
                 }
-
-                items.forEach((item, idx) => {
-                    const card = document.createElement('div');
-                    card.className = 'advice-card';
+                adviceItems.forEach((item, idx) => {
+                    const card = make('div', 'advice-card');
                     card.id = `advice-${item.id || idx}`;
-                    card.innerHTML = `
-                        <div class="advice-top">
-                            <div class="advice-title">${item.title}</div>
-                            <span class="advice-pill">${item.category || 'Advice'}</span>
-                        </div>
-                        ${item.quote ? `<div class="advice-quote">"${item.quote}"</div>` : ''}
-                        ${item.details ? `<div class="advice-details">${item.details}</div>` : ''}
-                        <div class="advice-footer">
-                            <div>
-                                ${item.url ? `<a class="advice-link" href="${item.url}" target="_blank" rel="noopener noreferrer">Open Link ↗</a>` : ''}
-                            </div>
-                            <button class="lc-share-btn" onclick="copyAdviceLink('${card.id}', '${item.title.replace(/'/g, "\\'")}')">
-                                <svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
-                                <span>Share</span>
-                            </button>
-                        </div>
-                    `;
-                    adviceListEl.appendChild(card);
+                    const top = make('div', 'advice-top');
+                    top.append(make('div', 'advice-title', item.title || ''), make('span', 'advice-pill', item.category || 'Advice'));
+                    card.append(top);
+                    if (item.quote) card.append(make('div', 'advice-quote', `“${item.quote}”`));
+                    if (item.details) card.append(make('div', 'advice-details', item.details));
+                    const footer = make('div', 'advice-footer');
+                    const left = make('div');
+                    const link = safeLink(item.url || '');
+                    if (link) {
+                        const a = make('a', 'advice-link', 'Open link ↗');
+                        a.href = link; a.target = '_blank'; a.rel = 'noopener noreferrer';
+                        left.append(a);
+                    }
+                    const share = make('button', 'lc-share-btn');
+                    share.type = 'button';
+                    share.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg><span>Share</span>';
+                    share.addEventListener('click', () => copyAdviceLink(card.id, item.title || 'advice'));
+                    footer.append(left, share);
+                    card.append(footer);
+                    adviceListEl.append(card);
                 });
-
                 renderAdminAdviceList();
             }
 
-            window.copyAdviceLink = function(cardId, title) {
+            function copyAdviceLink(cardId, title) {
                 const url = new URL(window.location.href);
                 url.hash = cardId;
                 if (navigator.clipboard && navigator.clipboard.writeText) {
-                    navigator.clipboard.writeText(url.toString()).then(() => {
-                        showToast(`Copied link to "${title}"!`);
-                    }).catch(() => fallbackCopy(url.toString(), title));
+                    navigator.clipboard.writeText(url.toString())
+                        .then(() => showToast(`Copied link to "${title}"`))
+                        .catch(() => fallbackCopy(url.toString(), title));
                 } else {
                     fallbackCopy(url.toString(), title);
                 }
-            };
+            }
+            window.copyAdviceLink = copyAdviceLink;
 
             function renderAdminAdviceList() {
                 if (!adminAdviceListEl) return;
-                let custom = [];
-                try {
-                    custom = JSON.parse(localStorage.getItem('vnit_custom_advice') || '[]');
-                } catch(e) { custom = []; }
-
-                if (adminAdviceCountEl) {
-                    adminAdviceCountEl.textContent = `${custom.length} custom`;
-                }
-
-                adminAdviceListEl.innerHTML = '';
-                if (custom.length === 0) {
-                    adminAdviceListEl.innerHTML = '<p class="gallery-admin-hint">No custom advice added from admin yet. Entries added above will appear here.</p>';
+                const saved = adviceItems.filter(item => typeof item.id === 'string' && /^[0-9a-f-]{36}$/i.test(item.id));
+                if (adminAdviceCountEl) adminAdviceCountEl.textContent = `${saved.length} published`;
+                adminAdviceListEl.replaceChildren();
+                if (!saved.length) {
+                    adminAdviceListEl.append(make('p', 'gallery-admin-hint', 'Nothing published yet. Entries you add above appear here and on the guide for everyone.'));
                     return;
                 }
-
-                custom.forEach((item, idx) => {
-                    const row = document.createElement('div');
-                    row.className = 'gallery-admin-request';
-                    row.style.display = 'flex';
-                    row.style.justifyContent = 'space-between';
-                    row.style.alignItems = 'center';
-                    row.style.padding = '10px 12px';
-                    row.style.borderBottom = '1px solid var(--border)';
-                    row.innerHTML = `
-                        <div>
-                            <strong>${item.title}</strong>
-                            <div style="font-size:0.75rem; color:var(--text-3);">${item.category} ${item.url ? `&middot; <a href="${item.url}" target="_blank">Link</a>` : ''}</div>
-                        </div>
-                        <button class="gallery-admin-delete" style="font-size:0.75rem; padding:4px 8px; border-radius:4px;" data-del="${idx}">Delete</button>
-                    `;
-                    row.querySelector('[data-del]').addEventListener('click', function() {
-                        if (confirm(`Delete "${item.title}"?`)) {
-                            custom.splice(idx, 1);
-                            saveCustomAdvice(custom);
+                saved.forEach(item => {
+                    const row = make('div', 'gallery-admin-request-row');
+                    const info = make('div');
+                    info.append(make('strong', '', item.title), make('small', '', ` ${item.category || 'Advice'}`));
+                    const del = make('button', 'gallery-admin-delete', 'Delete');
+                    del.type = 'button';
+                    del.addEventListener('click', async () => {
+                        if (!confirm(`Delete "${item.title}" from the guide?`)) return;
+                        del.disabled = true;
+                        try {
+                            await window.VNIT_ADMIN.adminApi(`/rest/v1/personal_advice?id=eq.${encodeURIComponent(item.id)}`, { method: 'DELETE' });
+                            adviceItems = adviceItems.filter(other => other !== item);
                             renderPersonalAdvice();
                             showToast('Advice entry deleted.');
-                        }
+                        } catch (error) { del.disabled = false; showToast(error.message); }
                     });
-                    adminAdviceListEl.appendChild(row);
+                    row.append(info, del);
+                    adminAdviceListEl.append(row);
                 });
             }
 
-            // Handle Admin Add Advice
             if (adviceForm) {
-                adviceForm.addEventListener('submit', function(e) {
+                adviceForm.addEventListener('submit', async e => {
                     e.preventDefault();
-                    const title = document.getElementById('advice-form-title').value.trim();
-                    const category = document.getElementById('advice-form-cat').value;
-                    const url = document.getElementById('advice-form-url').value.trim();
-                    const quote = document.getElementById('advice-form-quote').value.trim();
-                    const details = document.getElementById('advice-form-details').value.trim();
-
-                    if (!title || !quote) return;
-
-                    const newEntry = {
-                        id: 'custom-' + Date.now(),
-                        title,
-                        category,
-                        url,
-                        quote,
-                        details,
-                        date: new Date().toISOString().slice(0, 7)
+                    const button = adviceForm.querySelector('button[type="submit"]');
+                    const entry = {
+                        title: document.getElementById('advice-form-title').value.trim(),
+                        category: document.getElementById('advice-form-cat').value || 'Advice',
+                        url: safeLink(document.getElementById('advice-form-url').value.trim()),
+                        quote: document.getElementById('advice-form-quote').value.trim(),
+                        details: document.getElementById('advice-form-details').value.trim(),
                     };
-
-                    let custom = [];
+                    if (!entry.title || !entry.quote) return;
+                    if (document.getElementById('advice-form-url').value.trim() && !entry.url) {
+                        showToast('Links must start with https://');
+                        return;
+                    }
+                    button.disabled = true;
                     try {
-                        custom = JSON.parse(localStorage.getItem('vnit_custom_advice') || '[]');
-                    } catch(err) { custom = []; }
-
-                    custom.unshift(newEntry);
-                    saveCustomAdvice(custom);
-                    adviceForm.reset();
-                    renderPersonalAdvice();
-                    showToast('Personal advice published to guide!');
+                        const rows = await window.VNIT_ADMIN.adminApi('/rest/v1/personal_advice', {
+                            method: 'POST', headers: { Prefer: 'return=representation' }, body: JSON.stringify(entry),
+                        });
+                        adviceItems = [...(Array.isArray(rows) ? rows : []), ...adviceItems];
+                        adviceForm.reset();
+                        renderPersonalAdvice();
+                        showToast('Published to the guide.');
+                    } catch (error) { showToast(error.message || 'Could not publish. Sign in again and retry.'); }
+                    finally { button.disabled = false; }
                 });
             }
 
-            // Initial render of personal advice
+            // Show bundled advice at once, then the published entries from the database
             renderPersonalAdvice();
+            loadPersonalAdvice();
 
             // Auto-open and scroll to hash if present
             if (window.location.hash) {

@@ -21,3 +21,17 @@ Filter groups are selected from the groups already used by occasions. The final 
 The dashboard lists published restaurant reviews with a restaurant filter and search of loaded rows. Removing a review calls the `site-admin` Edge Function. It verifies the caller through Supabase Auth, removes the review and its stored photos, and the existing `restaurant_rating_summary` view recalculates the average automatically. Guests cannot call this action as admins.
 
 `database/site-admin.sql` replaces the old gallery-only RLS policies. Only `app_metadata.site_admin = true` accounts without a pending temporary-password change can write gallery data. The frontend contains only the publishable API key. Keep the service-role key in Supabase's Edge Function environment.
+
+## Photos shared by visitors
+
+Anyone can tap **Share your photos** in the Gallery, choose an event (or name a new one), and send up to five photos with an optional caption and name. The browser shrinks each photo to a JPEG under 760 KB and strips camera and location details.
+
+- Photos go through the `gallery-submit` Edge Function into the **private** `gallery-submissions` bucket. Nothing is public until an admin approves it.
+- Limits: 6 submissions per visitor and 40 per network each hour, and at most 10 sets waiting per visitor. A hidden honeypot field stops simple bots.
+- The admin panel's **Photo submissions** list shows each set with previews. Untick photos you don't want, pick the gallery section (or create one), then **Approve**: the server copies the chosen photos into `campus-gallery`, adds them to the section with a "Shared by …" credit, and deletes the pending copies. **Reject** deletes the photos.
+
+Setup: run `database/photo-submissions-and-advice.sql`, deploy `supabase/functions/gallery-submit` (keep JWT verification on), and redeploy `supabase/functions/site-admin`.
+
+## Personal Advice
+
+Entries now live in the `personal_advice` table. Everyone can read them; only site admins can add or delete them from the admin panel. Earlier entries saved only in one admin's browser were never visible to anyone else and need to be added again.
