@@ -16,7 +16,6 @@
     const dashboard = document.getElementById('gallery-admin-dashboard');
     const loginMessage = document.getElementById('gallery-admin-message');
     const dashboardMessage = document.getElementById('gallery-admin-dashboard-message');
-    const tagSelect = document.getElementById('gallery-admin-tag');
     let session = readSession();
     let currentRows = [];
     let currentUser = null;
@@ -322,28 +321,12 @@
         return card;
     }
 
-    function renderOccasionOptions() {
-        const previous = tagSelect.value;
-        tagSelect.replaceChildren();
-        const tags = [...new Set(currentRows.map(row => row.tag).filter(Boolean))].sort((a, b) => a.localeCompare(b));
-        tags.forEach(tag => {
-            const option = document.createElement('option');
-            option.value = tag;
-            option.textContent = tag;
-            tagSelect.append(option);
-        });
-        const newOption = document.createElement('option');
-        newOption.value = '__new__';
-        newOption.textContent = '＋ New filter group…';
-        tagSelect.append(newOption);
-        if (tags.includes(previous)) tagSelect.value = previous;
-        else if (tags.length) tagSelect.value = tags[0];
-    }
+    function renderOccasionOptions() { /* Events have no filter groups any more. */ }
 
     function renderOccasions() {
         const list = document.getElementById('gallery-admin-occasion-list');
         list.replaceChildren();
-        document.getElementById('gallery-admin-occasion-count').textContent = `${currentRows.length} section${currentRows.length === 1 ? '' : 's'}`;
+        document.getElementById('gallery-admin-occasion-count').textContent = `${currentRows.length} event${currentRows.length === 1 ? '' : 's'}`;
         for (const row of currentRows) {
             const section = document.createElement('details');
             section.className = 'gallery-admin-occasion';
@@ -356,33 +339,33 @@
             const fields = document.createElement('div');
             fields.className = 'gallery-admin-fields';
             for (const [labelText, name, type, value, max] of [
-                ['Heading', 'title', 'text', row.title, 100],
-                ['Date', 'event_date', 'month', row.event_date.slice(0, 7), 7],
-                ['Filter group', 'tag', 'text', row.tag, 40],
+                ['Event name', 'title', 'text', row.title, 100],
+                ['Month', 'event_date', 'month', row.event_date.slice(0, 7), 7],
             ]) {
                 const label = document.createElement('label');
                 label.textContent = labelText;
-                const input = name === 'tag' ? document.createElement('select') : document.createElement('input');
-                input.name = name; if (name !== 'tag') input.type = type; input.value = value; input.maxLength = max; input.required = true;
-                if (name === 'tag') {
-                    [...new Set(currentRows.map(item => item.tag).filter(Boolean))].sort().forEach(tag => {
-                        const option = document.createElement('option'); option.value = tag; option.textContent = tag; input.append(option);
-                    });
-                    input.value = value;
-                }
+                const input = document.createElement('input');
+                input.name = name; input.type = type; input.value = value; input.maxLength = max; input.required = true;
                 label.append(input);
                 fields.append(label);
             }
+            const aboutLabel = document.createElement('label');
+            aboutLabel.textContent = 'About the event';
+            const about = document.createElement('textarea');
+            about.name = 'description'; about.rows = 2; about.maxLength = 500; about.className = 'admin-sub-desc';
+            about.value = row.description || ''; about.placeholder = 'Optional';
+            aboutLabel.append(about);
+            fields.append(aboutLabel);
             const actions = document.createElement('div');
             actions.className = 'gallery-admin-actions';
             const save = document.createElement('button');
             save.className = 'gallery-admin-primary';
             save.type = 'submit';
-            save.textContent = 'Save heading';
+            save.textContent = 'Save event';
             const remove = document.createElement('button');
             remove.className = 'gallery-admin-delete';
             remove.type = 'button';
-            remove.textContent = 'Delete section';
+            remove.textContent = 'Delete event';
             remove.addEventListener('click', () => deleteOccasion(row, remove));
             actions.append(save, remove);
             form.append(fields, actions);
@@ -393,10 +376,10 @@
                     const values = Object.fromEntries(new FormData(form));
                     await adminApi(`/rest/v1/gallery_occasions?id=eq.${encodeURIComponent(row.id)}`, {
                         method: 'PATCH',
-                        body: JSON.stringify({ title: values.title.trim(), event_date: values.event_date, tag: values.tag.trim() }),
+                        body: JSON.stringify({ title: values.title.trim(), event_date: values.event_date, description: (values.description || '').trim() }),
                     });
                     await refreshGallery();
-                    setMessage(dashboardMessage, 'Occasion updated.');
+                    setMessage(dashboardMessage, 'Event updated.');
                 } catch (error) { setMessage(dashboardMessage, error.message, true); save.disabled = false; }
             });
             section.append(form);
@@ -418,19 +401,20 @@
     function makeAdminPhoto(row, photo) {
         const entry = document.createElement('div'); entry.className = 'gallery-admin-photo-row';
         const image = document.createElement('img'); image.src = photoUrl(photo); image.alt = photo.alt_text || '';
-        const description = document.createElement('p'); description.textContent = photo.label || photo.alt_text || 'Unnamed photo';
+        const description = document.createElement('p'); description.textContent = photo.caption || 'No description';
         const remove = document.createElement('button'); remove.type = 'button'; remove.className = 'gallery-admin-delete'; remove.textContent = 'Remove'; remove.addEventListener('click', () => deletePhoto(row, photo, remove));
-        const rename = document.createElement('button'); rename.type = 'button'; rename.className = 'gallery-admin-link'; rename.textContent = 'Rename';
+        const rename = document.createElement('button'); rename.type = 'button'; rename.className = 'gallery-admin-link'; rename.textContent = 'Edit description';
         const editor = document.createElement('form'); editor.className = 'gallery-admin-photo-rename'; editor.hidden = true;
-        const input = document.createElement('input'); input.name = 'label'; input.type = 'text'; input.maxLength = 100; input.value = photo.label || ''; input.placeholder = 'Leave blank to remove the label';
-        const save = document.createElement('button'); save.type = 'submit'; save.className = 'gallery-admin-primary'; save.textContent = 'Save name';
+        const input = document.createElement('textarea'); input.name = 'caption'; input.rows = 2; input.maxLength = 300; input.className = 'admin-sub-desc'; input.value = photo.caption || ''; input.placeholder = 'Leave blank for no description';
+        const save = document.createElement('button'); save.type = 'submit'; save.className = 'gallery-admin-primary'; save.textContent = 'Save description';
         editor.append(input, save);
         rename.addEventListener('click', () => { editor.hidden = !editor.hidden; if (!editor.hidden) input.focus(); });
         editor.addEventListener('submit', async event => {
             event.preventDefault(); save.disabled = true;
             try {
-                await adminApi(`/rest/v1/gallery_photos?id=eq.${encodeURIComponent(photo.id)}`, { method: 'PATCH', body: JSON.stringify({ label: input.value.trim() }) });
-                await refreshGallery(); setMessage(dashboardMessage, 'Photo name updated.');
+                const caption = input.value.trim();
+                await adminApi(`/rest/v1/gallery_photos?id=eq.${encodeURIComponent(photo.id)}`, { method: 'PATCH', body: JSON.stringify({ caption, label: '', alt_text: caption || row.title }) });
+                await refreshGallery(); setMessage(dashboardMessage, 'Photo description updated.');
             } catch (error) { save.disabled = false; setMessage(dashboardMessage, error.message, true); }
         });
         const actions = document.createElement('div'); actions.className = 'gallery-admin-photo-actions'; actions.append(rename, remove);
@@ -446,7 +430,7 @@
                 const extension = file.type === 'image/jpeg' ? 'jpg' : file.type.split('/')[1]; const path = `${row.id}/${crypto.randomUUID()}.${extension}`;
                 await adminApi(`/storage/v1/object/${BUCKET}/${path.split('/').map(encodeURIComponent).join('/')}`, { method: 'POST', headers: { 'Content-Type': file.type, 'x-upsert': 'false' }, body: file });
                 const alt = file.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').trim();
-                await adminApi('/rest/v1/gallery_photos', { method: 'POST', body: JSON.stringify({ occasion_id: row.id, storage_path: path, alt_text: alt || 'Campus photo', label: alt || 'Campus photo' }) });
+                await adminApi('/rest/v1/gallery_photos', { method: 'POST', body: JSON.stringify({ occasion_id: row.id, storage_path: path, alt_text: row.title, label: '', caption: '' }) });
             }
             await refreshGallery(); setMessage(dashboardMessage, `${files.length} photo${files.length === 1 ? '' : 's'} added.`);
         } catch (error) { setMessage(dashboardMessage, error.message, true); }
@@ -721,31 +705,16 @@
         button.disabled = true;
         try {
             const values = Object.fromEntries(new FormData(form));
-            const tag = values.tag === '__new__' ? values.new_tag.trim() : values.tag;
-            if (!tag) throw new Error('Choose or add a filter group first.');
             await adminApi('/rest/v1/gallery_occasions', {
                 method: 'POST',
                 headers: { Prefer: 'return=representation' },
-                body: JSON.stringify({ title: values.title.trim(), event_date: values.event_date, tag }),
+                body: JSON.stringify({ title: values.title.trim(), event_date: values.event_date, description: (values.description || '').trim() }),
             });
             form.reset();
             await refreshGallery();
-            setMessage(dashboardMessage, 'Occasion added. You can upload photos to it below.');
+            setMessage(dashboardMessage, 'Event added. You can upload photos to it below.');
         } catch (error) { setMessage(dashboardMessage, error.message, true); }
         finally { button.disabled = false; }
-    });
-
-    tagSelect.addEventListener('change', () => {
-        document.getElementById('gallery-admin-new-group').hidden = tagSelect.value !== '__new__';
-        if (tagSelect.value !== '__new__') document.getElementById('gallery-admin-new-tag').value = '';
-    });
-    document.getElementById('gallery-admin-save-group').addEventListener('click', () => {
-        const input = document.getElementById('gallery-admin-new-tag');
-        const value = input.value.trim();
-        if (!value) return setMessage(dashboardMessage, 'Enter a filter group name.', true);
-        const exists = [...tagSelect.options].some(option => option.value === value);
-        if (!exists) { const option = document.createElement('option'); option.value = value; option.textContent = value; tagSelect.insertBefore(option, tagSelect.lastElementChild); }
-        tagSelect.value = value; document.getElementById('gallery-admin-new-group').hidden = true; input.value = '';
     });
 
     // Lets the Personal Advice editor on the page use the signed-in admin session.

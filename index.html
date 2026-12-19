@@ -15,7 +15,7 @@
     <script src="feedback.js?v=2" defer></script>
     <script src="gallery-data.js?v=2" defer></script>
     <script src="gallery.js?v=7" defer></script>
-    <script src="gallery-admin.js?v=10" defer></script>
+    <script src="gallery-admin.js?v=11" defer></script>
     <script src="community-submit.js?v=2" defer></script>
 
     <style>
@@ -1384,19 +1384,15 @@
                         <div id="admin-sub-list" class="admin-sub-list"></div>
                     </details>
                     <details class="gallery-admin-section" id="admin-occasions" open>
-                        <summary>Occasions <span class="gallery-admin-section-count" id="gallery-admin-occasion-count"></span></summary>
+                        <summary>Gallery events <span class="gallery-admin-section-count" id="gallery-admin-occasion-count"></span></summary>
                         <form class="gallery-admin-form" id="gallery-add-occasion">
-                            <h3>Add an occasion</h3>
-                            <label>Occasion name <input name="title" type="text" maxlength="100" required placeholder="e.g. Freshers’ Welcome"></label>
+                            <h3>Add an event</h3>
                             <div class="gallery-admin-fields">
-                                <label>Date <input name="event_date" type="month" required></label>
-                                <label>Filter group <select name="tag" id="gallery-admin-tag" required></select></label>
+                                <label>Event name <input name="title" type="text" maxlength="100" required placeholder="e.g. Freshers’ Welcome"></label>
+                                <label>Month <input name="event_date" type="month" required></label>
                             </div>
-                            <div class="gallery-admin-new-group" id="gallery-admin-new-group" hidden>
-                                <label>New filter group <input name="new_tag" id="gallery-admin-new-tag" type="text" maxlength="40" placeholder="e.g. Campus Life"></label>
-                                <button class="gallery-admin-primary" id="gallery-admin-save-group" type="button">Add filter group</button>
-                            </div>
-                            <button class="gallery-admin-primary" type="submit">Add occasion</button>
+                            <label>About the event (optional) <textarea name="description" rows="2" maxlength="500" class="admin-sub-desc" placeholder="A line or two about what happened"></textarea></label>
+                            <button class="gallery-admin-primary" type="submit">Add event</button>
                         </form>
                         <div id="gallery-admin-occasion-list" class="gallery-admin-occasion-list"></div>
                     </details>
