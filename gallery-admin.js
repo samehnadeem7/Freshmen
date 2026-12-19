@@ -444,11 +444,15 @@
             const paths = (row.gallery_photos || []).map(photo => photo.storage_path).filter(Boolean);
             await adminApi(`/rest/v1/gallery_occasions?id=eq.${encodeURIComponent(row.id)}`, { method: 'DELETE' });
             let cleanupFailed = false;
-            if (paths.length) await adminApi(`/storage/v1/object/${BUCKET}`, {
-                method: 'DELETE', body: JSON.stringify({ prefixes: paths }),
-            }).catch(() => { cleanupFailed = true; });
+            if (paths.length) {
+                // Storage answers with the files it actually removed: fewer than asked means some were left behind.
+                const removed = await adminApi(`/storage/v1/object/${BUCKET}`, {
+                    method: 'DELETE', body: JSON.stringify({ prefixes: paths }),
+                }).catch(() => null);
+                if (!Array.isArray(removed) || removed.length < paths.length) cleanupFailed = true;
+            }
             await refreshGallery();
-            setMessage(dashboardMessage, cleanupFailed ? 'Occasion deleted, but some stored files could not be cleaned up.' : 'Occasion deleted.', cleanupFailed);
+            setMessage(dashboardMessage, cleanupFailed ? 'Event deleted, but some photo files could not be removed from storage.' : 'Event deleted.', cleanupFailed);
         } catch (error) { button.disabled = false; setMessage(dashboardMessage, error.message, true); }
     }
 
@@ -608,13 +612,14 @@
             await adminApi(`/rest/v1/gallery_photos?id=eq.${encodeURIComponent(photo.id)}`, { method: 'DELETE' });
             let cleanupFailed = false;
             if (photo.storage_path) {
-                await adminApi(`/storage/v1/object/${BUCKET}`, {
+                const removed = await adminApi(`/storage/v1/object/${BUCKET}`, {
                     method: 'DELETE',
                     body: JSON.stringify({ prefixes: [photo.storage_path] }),
-                }).catch(() => { cleanupFailed = true; });
+                }).catch(() => null);
+                if (!Array.isArray(removed) || removed.length < 1) cleanupFailed = true;
             }
             await refreshGallery();
-            setMessage(dashboardMessage, cleanupFailed ? 'Photo removed, but its stored file could not be cleaned up.' : 'Photo deleted.', cleanupFailed);
+            setMessage(dashboardMessage, cleanupFailed ? 'Photo removed from the gallery, but its file could not be removed from storage.' : 'Photo deleted.', cleanupFailed);
         } catch (error) {
             button.disabled = false;
             setMessage(dashboardMessage, error.message, true);

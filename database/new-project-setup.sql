@@ -395,3 +395,13 @@ end;
 $$;
 revoke all on function public.reserve_community_submission(text, text) from public, anon, authenticated;
 grant execute on function public.reserve_community_submission(text, text) to service_role;
+
+-- Storage only deletes files the caller can also look up: let site admins look up gallery files.
+drop policy if exists "Site admins read gallery photos" on storage.objects;
+create policy "Site admins read gallery photos"
+    on storage.objects for select to authenticated
+    using (
+        bucket_id = 'campus-gallery'
+        and (select auth.jwt() -> 'app_metadata' ->> 'site_admin') = 'true'
+        and coalesce((select auth.jwt() -> 'app_metadata' ->> 'must_change_password'), 'false') = 'false'
+    );
